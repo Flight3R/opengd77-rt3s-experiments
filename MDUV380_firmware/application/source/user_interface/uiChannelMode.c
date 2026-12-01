@@ -277,7 +277,7 @@ menuStatus_t uiChannelMode(uiEvent_t *ev, bool isFirstRun)
 		uiChannelModeHeartBeatActivityForGD77S(ev);
 #else
 		// Don't go any further while APRS is beaconing
-		if (aprsBeaconingForcedManualBeaconingTriggered() && aprsBeaconingIsTransmitting())
+		if (aprsBeaconingIsTransmitting())
 		{
 			return menuChannelExitStatus;
 		}
@@ -720,7 +720,7 @@ void uiChannelModeLoadChannelData(bool useChannelDataInMemory, bool loadVoicePro
 		bool aprsConfigUnsetOrQSY = (currentChannelData->aprsConfigIndex == 0) ||
 				(codeplugAPRSGetDataForIndex(currentChannelData->aprsConfigIndex, &aprsConfig) && (aprsConfig.txFrequency != 0U));
 
-		if (aprsConfigUnsetOrQSY == false)
+		if ((aprsBeaconingUsesGlobalConfiguration() == false) && (aprsConfigUnsetOrQSY == false))
 		{
 			currentChannelData->rxTone = CODEPLUG_CSS_TONE_NONE;
 			currentChannelData->txTone = CODEPLUG_CSS_TONE_NONE;

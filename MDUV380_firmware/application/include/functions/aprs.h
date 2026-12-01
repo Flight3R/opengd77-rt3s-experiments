@@ -42,6 +42,7 @@
 #define APRS_BEACON_INITIAL_INTERVAL_MIN      0U
 #define APRS_BEACON_INITIAL_INTERVAL_DEFAULT  2U
 #define APRS_BEACON_INITIAL_INTERVAL_MAX      9U
+#define APRS_GLOBAL_CONFIG_MAX                8U
 
 #define APRS_SMART_BEACON_SLOW_RATE_MIN       1U
 #define APRS_SMART_BEACON_SLOW_RATE_DEFAULT  30U
@@ -95,7 +96,7 @@ typedef enum
 typedef enum
 {
 	APRS_BEACONING_STATE_ENABLED                    = (1 << 0),
-	APRS_BEACONING_STATE_LOCATION_FROM_CHANNEL      = (1 << 1),
+	APRS_BEACONING_STATE_LOCATION_FROM_CHANNEL      = (1 << 1), // Location: Radio info, the saved radio position
 	APRS_BEACONING_STATE_LOCATION_FROM_GPS          = (1 << 2),
 	APRS_BEACONING_STATE_DECAY_ALGO_ENABLED         = (1 << 3),
 	APRS_BEACONING_STATE_COMPRESSED_FORMAT          = (1 << 4),
@@ -142,6 +143,7 @@ typedef struct
 	uint8_t                      messageInterval; // 3 .. 30 /// 4 bits
 #endif
 	uint8_t                      power; // 0..11 /// 4 bits
+	uint8_t                      globalConfigIndex; // 0: channel profile, 1..8: global codeplug profile
 	aprsSmartBeaconingSettings_t smart;
 } aprsBeaconingSettings_t;
 
@@ -186,9 +188,10 @@ bool aprsGetOwnCallsign(char *buf, size_t size); // false when the channel has n
 bool aprsChannelCommentGet(char *buf, size_t size); // false when the channel has no APRS configuration
 bool aprsChannelCommentSet(const char *text);       // written to the codeplug; false: no configuration / busy
 aprsInfoTxResult_t aprsSendInfoFrame(const char *info);
-bool aprsBeaconingForcedManualBeaconingTriggered(void);
 bool aprsBeaconingOnDifferentFrequency(void);
 bool aprsBeaconingHasSatelliteConfiguration(void);
+bool aprsBeaconingHasConfiguration(void);
+bool aprsBeaconingUsesGlobalConfiguration(void);
 
 #else //PLATFORM_GD77S
 
@@ -197,6 +200,8 @@ bool aprsBeaconingHasSatelliteConfiguration(void);
 #define aprsBeaconingResetTimers() do {} while(0)
 #define aprsBeaconingSetCurrentLocation(lat, lon) do {} while(0)
 #define aprsBeaconingIsTransmitting()  (false)
+#define aprsBeaconingHasConfiguration() (false)
+#define aprsBeaconingUsesGlobalConfiguration() (false)
 
 #endif // PLATFORM_GD77S
 

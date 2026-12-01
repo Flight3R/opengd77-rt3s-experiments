@@ -37,6 +37,7 @@
 #endif
 #include "functions/aprs.h"
 #include "functions/settings.h"
+#include "functions/trx.h"
 #include "user_interface/menuSystem.h"
 #include "user_interface/uiLocalisation.h"
 #include "user_interface/uiUtilities.h"
@@ -49,7 +50,7 @@ extern uint16_t initialIntervalsInSecs[];
 
 static void updateScreen(bool isFirstRun);
 static void handleEvent(uiEvent_t *ev);
-static void applySettings(void);
+static bool applySettings(void);
 static void exitCallback(void *data);
 
 // See https://thewakesileave.wordpress.com/2017/06/14/rediscovering-the-smartbeaconing-parameters/
@@ -146,6 +147,7 @@ enum
 	OPTIONS_MENU_APRS_COMMENT,  // Fork: beacon comment, written to the codeplug
 	OPTIONS_MENU_APRS_REPLIES,  // Fork: canned message texts, in the SPI flash
 #endif
+	OPTIONS_MENU_APRS_GLOBAL_CONFIG,
 	NUM_APRS_MENU_ITEMS
 };
 
@@ -413,7 +415,9 @@ menuStatus_t menuAPRSOptions(uiEvent_t *ev, bool isFirstRun)
 		uiTextEditStop(); // an edit left by PTT etc.
 #endif
 
-		if (*((uint32_t *)&aprsSettingsCopy.smart.slowRate) == 0xDEADBEEF)
+		uint32_t settingsMarker;
+		memcpy(&settingsMarker, &aprsSettingsCopy.smart, sizeof(settingsMarker));
+		if (settingsMarker == 0xDEADBEEF)
 		{
 			// Store original APRS settings, used on cancel event.
 			aprsBeaconingGetSettings(&aprsSettingsCopy);
@@ -509,7 +513,7 @@ static void updateScreen(bool isFirstRun)
 
 				case OPTIONS_MENU_APRS_LOCATION:
 					{
-						const char *aprsLocations[] = { currentLanguage->aprs_channel, currentLanguage->gps };
+						const char *aprsLocations[] = { currentLanguage->radio_info, currentLanguage->gps };
 						leftSide = currentLanguage->location;
 						rightSideConst = aprsLocations[(((aprsSettingsCopy.state & 0x06) >> 1) / 2)];
 					}
@@ -625,6 +629,26 @@ static void updateScreen(bool isFirstRun)
 					snprintf(rightSideVar, SCREEN_LINE_BUFFER_SIZE, "%d", APRS_REPLY_SLOTS);
 					break;
 #endif
+
+				case OPTIONS_MENU_APRS_GLOBAL_CONFIG:
+					leftSide = "Global";
+					if (aprsSettingsCopy.globalConfigIndex == 0U)
+					{
+						rightSideConst = currentLanguage->off;
+					}
+					else
+					{
+						CodeplugAPRSConfig_t config = { 0 };
+						if (codeplugAPRSGetDataForIndex(aprsSettingsCopy.globalConfigIndex, &config))
+						{
+							codeplugUtilConvertBufToString(config.name, rightSideVar, sizeof(config.name));
+						}
+						else
+						{
+							rightSideConst = currentLanguage->error;
+						}
+					}
+					break;
 			}
 
 			snprintf(buf, SCREEN_LINE_BUFFER_SIZE, "%s:%s", leftSide, (rightSideVar[0] ? rightSideVar : (rightSideConst ? rightSideConst : "")));
@@ -670,7 +694,8 @@ static void updateScreen(bool isFirstRun)
 				{
 					if (!wasPlaying || (menuDataGlobal.newOptionSelected || (menuDataGlobal.menuOptionsTimeout > 0)))
 					{
-						voicePromptsAppendLanguageString(leftSide);
+						// Use the recorded APRS prompt for the Global label.
+						voicePromptsAppendLanguageString((mNum == OPTIONS_MENU_APRS_GLOBAL_CONFIG) ? currentLanguage->APRS : leftSide);
 					}
 
 					if ((rightSideVar[0] != 0) || ((rightSideVar[0] == 0) && (rightSideConst == NULL)))
@@ -750,8 +775,10 @@ static void handleEvent(uiEvent_t *ev)
 			menuDataGlobal.menuOptionsTimeout--;
 			if (menuDataGlobal.menuOptionsTimeout == 0)
 			{
-				applySettings();
-				menuSystemPopPreviousMenu();
+				if (applySettings())
+				{
+					menuSystemPopPreviousMenu();
+				}
 				return;
 			}
 		}
@@ -800,8 +827,10 @@ static void handleEvent(uiEvent_t *ev)
 				return;
 			}
 #endif
-			applySettings();
-			menuSystemPopAllAndDisplayRootMenu();
+			if (applySettings())
+			{
+				menuSystemPopAllAndDisplayRootMenu();
+			}
 			return;
 		}
 		else if (KEYCHECK_SHORTUP(ev->keys, KEY_RED))
@@ -922,6 +951,13 @@ static void handleEvent(uiEvent_t *ev)
 					}
 					break;
 #endif
+
+				case OPTIONS_MENU_APRS_GLOBAL_CONFIG:
+					if (aprsSettingsCopy.globalConfigIndex < MIN(codeplugAPRSConfigGetCount(), APRS_GLOBAL_CONFIG_MAX))
+					{
+						aprsSettingsCopy.globalConfigIndex++;
+					}
+					break;
 			}
 		}
 		else if (KEYCHECK_PRESS(ev->keys, KEY_LEFT)
@@ -1008,6 +1044,13 @@ static void handleEvent(uiEvent_t *ev)
 				case OPTIONS_MENU_APRS_TURN_TIME:
 					aprsSettingsCopy.smart.turnTime = getDecValue(ev, aprsSettingsCopy.smart.turnTime, 10, APRS_SMART_BEACON_TURN_TIME_MIN);
 					break;
+
+				case OPTIONS_MENU_APRS_GLOBAL_CONFIG:
+					if (aprsSettingsCopy.globalConfigIndex > 0U)
+					{
+						aprsSettingsCopy.globalConfigIndex--;
+					}
+					break;
 			}
 		}
 		else if ((ev->keys.event & KEY_MOD_PRESS) && (menuDataGlobal.menuOptionsTimeout > 0))
@@ -1031,10 +1074,41 @@ static void handleEvent(uiEvent_t *ev)
 	}
 }
 
-static void applySettings(void)
+static bool applySettings(void)
 {
+	if ((aprsSettingsCopy.globalConfigIndex != 0U) && (aprsSettingsCopy.mode != APRS_BEACONING_MODE_OFF))
+	{
+		CodeplugAPRSConfig_t config = { 0 };
+		bool hasConfig = codeplugAPRSGetDataForIndex(aprsSettingsCopy.globalConfigIndex, &config);
+
+		if ((hasConfig == false) || (config.txFrequency == 0U) ||
+				(trxGetBandFromFrequency(config.txFrequency) == FREQUENCY_OUT_OF_BAND))
+		{
+			char buf[NOTIFICATION_MESSAGE_LEN_MAX];
+
+			menuDataGlobal.menuOptionsTimeout = 0;
+			menuDataGlobal.currentItemIndex = OPTIONS_MENU_APRS_GLOBAL_CONFIG;
+			menuDataGlobal.newOptionSelected = true;
+			menuAPRSExitCode |= MENU_STATUS_ERROR;
+			updateScreen(false);
+			snprintf(buf, sizeof(buf), "%s\n%s?", currentLanguage->APRS, (hasConfig ? currentLanguage->theme_fg_tx_freq : currentLanguage->error));
+			uiNotificationShowKind(UI_ALERT_ERROR, NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 3000U, buf, true);
+
+			voicePromptsInit();
+			voicePromptsAppendLanguageString(currentLanguage->APRS);
+			voicePromptsAppendLanguageString(currentLanguage->error);
+			if (hasConfig)
+			{
+				voicePromptsAppendLanguageString(currentLanguage->theme_fg_tx_freq);
+			}
+			promptsPlayNotAfterTx();
+			return false;
+		}
+	}
+
 	aprsBeaconingSetSettings(&aprsSettingsCopy);
 	settingsSaveIfNeeded(true);
+	return true;
 }
 
 static void exitCallback(void *data)

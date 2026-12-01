@@ -257,6 +257,11 @@ static void coordinateUpdate(int coord)
 	freqEnterReset();
 }
 
+static bool usesChannelAPRSConfiguration(void)
+{
+	return ((aprsBeaconingUsesGlobalConfiguration() == false) && (tmpChannel.aprsConfigIndex != 0U));
+}
+
 static void readAprsConfig(void)
 {
 	if (tmpChannel.aprsConfigIndex != 0)
@@ -476,7 +481,7 @@ static void updateScreen(bool isFirstRun, bool allowedToSpeakUpdate)
 					case CH_DETAILS_RXCSS:
 						{
 							if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-									((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+									((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 							{
 								if (RxCSSType == CSS_TYPE_CTCSS)
 								{
@@ -499,7 +504,7 @@ static void updateScreen(bool isFirstRun, bool allowedToSpeakUpdate)
 						break;
 					case CH_DETAILS_TXCSS:
 						if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-								((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+								((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 						{
 							if  (TxCSSType == CSS_TYPE_CTCSS)
 							{
@@ -581,7 +586,7 @@ static void updateScreen(bool isFirstRun, bool allowedToSpeakUpdate)
 						rightSideConst = ((codeplugChannelGetFlag(&tmpChannel, CHANNEL_FLAG_ALL_SKIP) != 0) ? currentLanguage->yes : currentLanguage->no);
 						break;
 					case CH_DETAILS_VOX:
-						if (tmpChannel.chMode == RADIO_MODE_DIGITAL || tmpChannel.aprsConfigIndex == 0)
+						if ((tmpChannel.chMode == RADIO_MODE_DIGITAL) || (usesChannelAPRSConfiguration() == false))
 						{
 							rightSideConst = ((codeplugChannelGetFlag(&tmpChannel, CHANNEL_FLAG_VOX) != 0) ? currentLanguage->on : currentLanguage->off);
 						}
@@ -1209,7 +1214,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_RXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1223,7 +1228,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_TXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1448,7 +1453,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_RXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1462,7 +1467,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_TXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1918,4 +1923,3 @@ static void exitCallback(void *data)
 	freqEnterReset();
 	resetChannelData();
 }
-
