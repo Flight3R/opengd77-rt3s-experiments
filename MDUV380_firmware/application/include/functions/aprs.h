@@ -96,7 +96,7 @@ typedef enum
 typedef enum
 {
 	APRS_BEACONING_STATE_ENABLED                    = (1 << 0),
-	APRS_BEACONING_STATE_LOCATION_FROM_CHANNEL      = (1 << 1), // Location: Radio info, the saved radio position
+	APRS_BEACONING_STATE_LOCATION_FROM_CHANNEL      = (1 << 1),
 	APRS_BEACONING_STATE_LOCATION_FROM_GPS          = (1 << 2),
 	APRS_BEACONING_STATE_DECAY_ALGO_ENABLED         = (1 << 3),
 	APRS_BEACONING_STATE_COMPRESSED_FORMAT          = (1 << 4),
