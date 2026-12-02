@@ -218,7 +218,7 @@ typedef struct
 	bool                         hasDoneQSY;
 	uint8_t                      beaconingFailureCounter;
 	bool                         scanWasActive;
-	bool                         automaticTx; // An automatic beacon passed the collision check and keyed up
+	bool                         fixedScheduleBeaconTx; // In-flight beacon for the current fixed schedule
 }  aprsBeaconingData_t;
 
 typedef struct
@@ -1340,6 +1340,14 @@ static void aprsBeaconingTxStateTick(uiEvent_t *ev)
 			break;
 
 		case APRS_TX_FINISHED:
+			if (aprsBcnData.fixedScheduleBeaconTx)
+			{
+				// One completed beacon also satisfies slots elapsed during transmission.
+				(void)aprsScheduleTick(&aprsBcnData.fixedSchedule, ticksGetMillis());
+				aprsScheduleAcknowledge(&aprsBcnData.fixedSchedule);
+				aprsBcnData.triggerBeaconing = false;
+				aprsBcnData.beaconingFailureCounter = 0U;
+			}
 			aprsTxEnded();// foreground parts of APRS send finished
 			// deliberate fall through
 		case APRS_TX_TERMINATE:
@@ -1395,7 +1403,6 @@ static void aprsBeaconingTxStateTick(uiEvent_t *ev)
 				if (currentChannelData->chMode == RADIO_MODE_ANALOG)
 				{
 					trxSetRxCSS(RADIO_DEVICE_PRIMARY, currentChannelData->rxTone);
-					trxSetTxCSS(currentChannelData->txTone);
 				}
 
 				vTaskDelay((40U / portTICK_PERIOD_MS));
@@ -1409,14 +1416,7 @@ static void aprsBeaconingTxStateTick(uiEvent_t *ev)
 				aprsBcnData.hasDoneQSY = false;
 			}
 
-			if (aprsBcnData.automaticTx && aprsBeaconingUsesFixedSchedule())
-			{
-				// One completed frame also satisfies slots elapsed while RF was borrowed.
-				(void)aprsScheduleTick(&aprsBcnData.fixedSchedule, ticksGetMillis());
-				aprsScheduleAcknowledge(&aprsBcnData.fixedSchedule);
-				aprsBcnData.triggerBeaconing = false;
-			}
-			aprsBcnData.automaticTx = false;
+			aprsBcnData.fixedScheduleBeaconTx = false;
 
 			if (aprsBcnData.scanWasActive && uiDataGlobal.Scan.active)
 			{
@@ -1456,7 +1456,7 @@ void aprsBeaconingStop(void)
 {
 	// Let the active frame finish with its already encoded payload. Its
 	// completion belongs to the old settings and cannot clear the next slot.
-	aprsBcnData.automaticTx = false;
+	aprsBcnData.fixedScheduleBeaconTx = false;
 	aprsBeaconingStateSetEnable(APRS_BEACONING_STATE_ENABLED, false);
 	ticksTimerReset(&aprsBcnData.checkTimer);
 	aprsScheduleDisarm(&aprsBcnData.fixedSchedule);
@@ -1654,7 +1654,6 @@ static bool aprsStartIndependentTx(uint32_t txFrequency, bool qsy)
 		trxSetFrequency(txFrequency, txFrequency, DMR_MODE_AUTO);
 		trxSetModeAndBandwidth(RADIO_MODE_ANALOG, false);
 		trxSetRxCSS(RADIO_DEVICE_PRIMARY, CODEPLUG_CSS_TONE_NONE);
-		trxSetTxCSS(CODEPLUG_CSS_TONE_NONE);
 		aprsBcnData.hasDoneQSY = true;
 		vTaskDelay((40U / portTICK_PERIOD_MS));
 	}
@@ -1688,6 +1687,8 @@ static bool aprsStartIndependentTx(uint32_t txFrequency, bool qsy)
 	LedWrite(LED_GREEN, 0);
 	LedWrite(LED_RED, 1);
 	HRC6000ClearIsWakingState();
+	// TX CSS shares registers with RX CSS, so leave the RX filter intact during the busy check.
+	trxSetTxCSS(CODEPLUG_CSS_TONE_NONE);
 	trxSetTX();
 
 	uint32_t start = ticksGetMillis();
@@ -1807,7 +1808,7 @@ bool aprsBeaconingSendBeacon(bool fromSatScreen, bool forcedManualBeaconing)
 	}
 #endif
 
-	aprsBcnData.automaticTx = (anyManualMode == false);
+	aprsBcnData.fixedScheduleBeaconTx = ((useExistingTx == false) && aprsBeaconingUsesFixedSchedule());
 
 	// Render before AFSK starts. Background transmissions do not draw over menus.
 	int currentMenu = menuSystemGetCurrentMenuNumber();
@@ -1834,9 +1835,8 @@ bool aprsBeaconingSendBeacon(bool fromSatScreen, bool forcedManualBeaconing)
 	return true;
 }
 
-// Messages, ACKs and SOS use the current channel's profile even when
-// beacons run with a global profile or are turned off.
-static const CodeplugAPRSConfig_t *aprsLoadChannelConfig(void)
+// Messages, ACKs and SOS prefer the current channel's profile and fall back to a valid global one.
+static const CodeplugAPRSConfig_t *aprsLoadInfoConfig(void)
 {
 	uint8_t index = currentChannelData->aprsConfigIndex;
 	if (channelMessageConfigIndex != index)
@@ -1846,13 +1846,19 @@ static const CodeplugAPRSConfig_t *aprsLoadChannelConfig(void)
 		channelMessageConfigValid = ((index != 0U) && codeplugAPRSGetDataForIndex(index, &channelMessageConfig));
 	}
 
-	return (channelMessageConfigValid ? &channelMessageConfig : NULL);
+	if (channelMessageConfigValid)
+	{
+		return &channelMessageConfig;
+	}
+
+	return ((aprsBeaconingUsesGlobalConfiguration() && aprsBeaconingStateEnabled(APRS_BEACONING_STATE_HAS_APRS_CONFIG)) ?
+			&aprsBcnData.aprsConfig[APRS_CONFIG_BEACON] : NULL);
 }
 
 bool aprsGetOwnCallsign(char *buf, size_t size)
 {
 	char call[16];
-	const CodeplugAPRSConfig_t *config = aprsLoadChannelConfig();
+	const CodeplugAPRSConfig_t *config = aprsLoadInfoConfig();
 
 	codeplugGetRadioName(call);
 	call[6] = 0;
@@ -1882,13 +1888,13 @@ bool aprsGetOwnCallsign(char *buf, size_t size)
 	return ((call[0] != 0) && (config != NULL));
 }
 
-// Fork: beacon comment of the APRS configuration used by the current channel / VFO,
+// Fork: comment of the active beacon profile (global or channel / VFO),
 // edited on the radio (Options > APRS > Comment) and written back to the codeplug,
 // so the CPS reads the same text. The codeplug field holds 23 chars + NUL.
-bool aprsChannelCommentGet(char *buf, size_t size)
+bool aprsBeaconingCommentGet(char *buf, size_t size)
 {
 	CodeplugAPRSConfig_t cfg = { 0 };
-	uint8_t index = currentChannelData->aprsConfigIndex;
+	uint8_t index = aprsBeaconingConfigIndex();
 	size_t n = 0;
 
 	buf[0] = 0;
@@ -1906,15 +1912,15 @@ bool aprsChannelCommentGet(char *buf, size_t size)
 	return true;
 }
 
-bool aprsChannelCommentSet(const char *text)
+bool aprsBeaconingCommentSet(const char *text)
 {
 	CodeplugAPRSConfig_t cfg = { 0 };
-	uint8_t index = currentChannelData->aprsConfigIndex;
+	uint8_t index = aprsBeaconingConfigIndex();
 	size_t n = strlen(text);
 
 	char current[APRS_COMMENT_MAX_LEN + 1];
 
-	if (aprsChannelCommentGet(current, sizeof(current)) == false)
+	if (aprsBeaconingCommentGet(current, sizeof(current)) == false)
 	{
 		return false; // no APRS configuration
 	}
@@ -1942,15 +1948,12 @@ bool aprsChannelCommentSet(const char *text)
 		channelMessageConfig = cfg;
 		channelMessageConfigValid = true;
 	}
-	if (index == aprsBeaconingConfigIndex())
-	{
-		aprsBeaconingReloadConfiguration();
-	}
+	aprsBeaconingReloadConfiguration();
 	return true;
 }
 
 // Sends one UI frame with the given information field (e.g. ":SP5ABC   :hello{1"),
-// with the source, SSID and path of the channel APRS configuration, on the APRS
+// with the source, SSID and path of the selected info frame profile, on the APRS
 // QSY frequency when one is configured. Blocks for the channel-busy wait, like
 // the beacons. The end of the transmission is handled by aprsBeaconingTick().
 aprsInfoTxResult_t aprsSendInfoFrame(const char *info)
@@ -1966,7 +1969,7 @@ aprsInfoTxResult_t aprsSendInfoFrame(const char *info)
 		return APRS_INFO_TX_NOT_ALLOWED;
 	}
 
-	const CodeplugAPRSConfig_t *config = aprsLoadChannelConfig();
+	const CodeplugAPRSConfig_t *config = aprsLoadInfoConfig();
 	if (config == NULL)
 	{
 		return APRS_INFO_TX_NO_CONFIG;
@@ -2035,6 +2038,10 @@ void aprsBeaconingUpdateConfigurationFromSystemSettings(void)
 	aprsBcnData.settings.smart.highSpeed = ((nonVolatileSettings.aprsBeaconingSettingsPart1[1] >> 7) & 0x7F);
 	aprsBcnData.settings.smart.turnAngle =  (nonVolatileSettings.aprsBeaconingSettingsPart1[1] & 0x7F);
 	aprsBcnData.settings.globalConfigIndex = ((nonVolatileSettings.aprsBeaconingSettingsPart1[1] >> 26) & 0x0F);
+	if (aprsBcnData.settings.globalConfigIndex > APRS_GLOBAL_CONFIG_MAX)
+	{
+		aprsBcnData.settings.globalConfigIndex = 0U;
+	}
 
 #if defined(RATE_MESSAGE_FEATURE)
 	aprsBcnData.settings.messageInterval = messageInterval;

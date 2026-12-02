@@ -739,7 +739,7 @@ static void showTxError(aprsInfoTxResult_t res)
 	{
 		txErrorShown = true;
 		uiNotificationShowKind(UI_ALERT_ERROR, NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 2500U,
-				((res == APRS_INFO_TX_NO_CONFIG) ? "APRS: no ch. config" : "APRS: TX not allowed"), true);
+				((res == APRS_INFO_TX_NO_CONFIG) ? "APRS: no config" : "APRS: TX not allowed"), true);
 		soundSetMelody(MELODY_ERROR_BEEP);
 	}
 }

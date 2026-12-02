@@ -264,9 +264,9 @@ static bool textModeOpen(void)
 	switch (menuDataGlobal.currentItemIndex)
 	{
 		case OPTIONS_MENU_APRS_COMMENT:
-			if (aprsChannelCommentGet(textEdit.text, (APRS_COMMENT_MAX_LEN + 1)) == false)
+			if (aprsBeaconingCommentGet(textEdit.text, (APRS_COMMENT_MAX_LEN + 1)) == false)
 			{
-				soundSetMelody(MELODY_ERROR_BEEP); // no APRS configuration on this channel
+				soundSetMelody(MELODY_ERROR_BEEP);
 				return true;
 			}
 			textEdit.mode = TEXT_MODE_COMMENT;
@@ -345,7 +345,7 @@ static void textModeHandleEvent(uiEvent_t *ev)
 				if (textEdit.mode == TEXT_MODE_COMMENT)
 				{
 					ok = (((textEdit.text[0] == 0) || aprsTextIsValid(textEdit.text, APRS_COMMENT_MAX_LEN)) &&
-							aprsChannelCommentSet(textEdit.text));
+							aprsBeaconingCommentSet(textEdit.text));
 				}
 				else
 				{
@@ -618,9 +618,9 @@ static void updateScreen(bool isFirstRun)
 #if defined(HAS_FIELD_TOOLS)
 				case OPTIONS_MENU_APRS_COMMENT:
 					leftSide = currentLanguage->aprs_comment;
-					if (aprsChannelCommentGet(rightSideVar, SCREEN_LINE_BUFFER_SIZE) == false)
+					if (aprsBeaconingCommentGet(rightSideVar, SCREEN_LINE_BUFFER_SIZE) == false)
 					{
-						rightSideConst = currentLanguage->n_a; // no APRS configuration on this channel
+						rightSideConst = currentLanguage->n_a;
 					}
 					break;
 
@@ -770,7 +770,8 @@ static void handleEvent(uiEvent_t *ev)
 
 	if ((menuDataGlobal.menuOptionsTimeout > 0) && (!BUTTONCHECK_DOWN(ev, BUTTON_SK2)))
 	{
-		if (voicePromptsIsPlaying() == false)
+		// Applying the shortcut returns to the channel / VFO and can retune RF.
+		if ((voicePromptsIsPlaying() == false) && (aprsBeaconingIsTransmitting() == false))
 		{
 			menuDataGlobal.menuOptionsTimeout--;
 			if (menuDataGlobal.menuOptionsTimeout == 0)
