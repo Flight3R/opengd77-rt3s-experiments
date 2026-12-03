@@ -662,6 +662,17 @@ bars are drawn dim at full height). The pop-up bar shown while
 turning the knob is the upstream *Options → Display → Visual volume*
 option.
 
+### Volume lock
+
+The keypad lock (`*` on the main menu, or *Auto lock*) also locks the volume
+knob, as in the Radiofoundry firmware: the knob is read by the firmware (it
+is not in the audio path), so while the keypad is locked the volume stays
+where it was and turning the knob only shows `Volume locked` (at most every
+3 s). Unlocking hands the volume back to the knob, at its current position.
+The knob still switches the radio off. *Options → General → Vol lock* `Off`
+keeps the knob working with the keypad locked (the PTT lock alone never locks
+the volume).
+
 ### GPS log to GPX
 
 With the GPS mode set to *On+Log* the firmware records NMEA into the last

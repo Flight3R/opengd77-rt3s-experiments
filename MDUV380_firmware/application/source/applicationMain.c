@@ -65,6 +65,8 @@
 #endif
 
 #define VOLUME_UPDATE_TIMEOUT      5U
+#define VOLUME_LOCK_STEP           4      // knob movement (of 62 steps) that counts as turning it, above the ADC noise
+#define VOLUME_LOCK_NOTIFY_MS      3000U  // "Volume locked" at most this often
 
 // Couldn't declare into aprs.h, due to header cross-dependence.
 void aprsBeaconingTick(uiEvent_t *ev);
@@ -1501,6 +1503,40 @@ void applicationMainTask(void)
 		}
 
 		int8_t latestVolume = getVolumeControl();
+#if defined(HAS_SOFT_VOLUME)
+		// Fork: volume lock (issue #53). With the keypad locked the knob is ignored and the volume stays
+		// where it was; turning the knob shows "Volume locked". Unlocking hands the volume back to the knob.
+		{
+			static bool volumeWasLocked = false;
+			static int8_t lockedKnob = 0;          // knob reading the last movement was measured from
+			static uint32_t lockNotifyTime = 0U;
+
+			if (keypadLocked && (settingsIsOptionBitSet(BIT_VOLUME_LOCK_OFF) == false))
+			{
+				if (volumeWasLocked == false)
+				{
+					volumeWasLocked = true;
+					lockedKnob = latestVolume;
+				}
+				else if (abs(latestVolume - lockedKnob) >= VOLUME_LOCK_STEP)
+				{
+					lockedKnob = latestVolume;
+					if (((lockNotifyTime == 0U) || ((ticksGetMillis() - lockNotifyTime) >= VOLUME_LOCK_NOTIFY_MS)) &&
+							(currentMenu != UI_SPLASH_SCREEN) && (currentMenu != UI_MESSAGE_BOX) && (currentMenu != UI_POWER_OFF))
+					{
+						lockNotifyTime = (ticksGetMillis() | 1U);
+						displayLightTrigger(true);
+						uiNotificationShow(NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 1500U, "Volume locked", true);
+					}
+				}
+				latestVolume = lastVolume;
+			}
+			else
+			{
+				volumeWasLocked = false;
+			}
+		}
+#endif
 		if (latestVolume != lastVolume)
 		{
 			volumeIsStillChanging = true;
