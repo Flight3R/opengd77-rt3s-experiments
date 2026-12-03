@@ -5,7 +5,7 @@ This is an independent fork maintained by **Marcin SP7TQ**, based on the
 upstream [OpenGD77](https://www.opengd77.com/) R20260131 source. Features
 marked *(untested)* build and pass host tests but still need on-air checking.
 
-## Unreleased
+## R20260131-SP7TQ.9 — 2026-12-03
 
 * **APRS messages: edit a canned text before sending** (issue #44), as in DMR SMS: on the text list `GREEN` sends the canned text as it is, `►` opens it in the text editor first. After sending, the screen goes back to the messages with a `Sending to …` notification (the new message on top).
 * **APRS RX shows the frequency it listens on** (issue #45): right in the status strip (`144.800`), in place of the dBm reading. The unread `MSG n` field moved up to the title bar (in place of the view number while there are unread messages), and so did the frame position of the raw view.
