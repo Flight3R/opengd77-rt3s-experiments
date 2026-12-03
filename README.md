@@ -563,8 +563,13 @@ de-/pre-emphasis tone twist, DPLL bit clock, NRZI, HDLC, AX.25 FCS check.
 It only owns the I2S while nothing else needs it (beeps, voice prompts,
 DMR audio and TX take over and the capture restarts by itself).
 
-The APRS RX screen (main menu, quickkey, or `9` on the RSSI screen) has six
-views, cycled with `#`:
+The APRS RX screen (main menu, quickkey, or `9` on the RSSI screen) has four
+views, cycled with `#`. The status strip under the title shows the decoder
+state (`RX` with the audio level, `PAUSE`, `NO CLK`, or `FM ONLY` on a DMR
+channel), the frames decoded / with errors (`OK42 E3`) and, on the right, the
+frequency it listens on (`144.800`, the channel / VFO RX frequency). The view
+number sits right in the title bar; `MSG n` takes its place while there are
+unread messages.
 
 * **frames** — last 8 frames; `*` shows the selected one raw (full TNC2
   line + hex dump),
@@ -582,9 +587,10 @@ views, cycled with `#`:
   After sending the screen goes back to the messages (the new one on top)
   with a `Sending to …` notification. Sent messages are retried
   every 30 s, 3 times at most. Your call is the radio name + the SSID of the
-  channel APRS configuration, TX goes to its QSY frequency when set,
-* **DTMF** — decoded DTMF digits (Goertzel, twist / energy checks),
-* **CW** — Morse decoder for FM (repeater IDs), with WPM and tone.
+  channel APRS configuration, TX goes to its QSY frequency when set.
+
+The DTMF (Goertzel, twist / energy checks), CW (repeater IDs, with WPM and
+tone) and STQC selcall decoders have their own screen, *main menu → Decoders*.
 
 Positions are decoded from uncompressed, compressed and Mic-E reports,
 objects and items. Own position: GPS fix, else the location from the

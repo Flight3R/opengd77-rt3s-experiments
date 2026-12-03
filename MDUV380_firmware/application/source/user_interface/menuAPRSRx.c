@@ -1298,10 +1298,23 @@ static void aprsMonDraw(void)
 
 	aprsRxGetStatus(&st);
 
-	displayClearBuf();
-	menuDisplayTitle(aprsMonReplyActive ? "APRS message" : (aprsMonRawView ? "APRS raw" : titles[aprsMonView]));
+	uint32_t unread = aprsRxMessageUnreadCount();
+	const char *title = (aprsMonReplyActive ? "APRS message" : (aprsMonRawView ? "APRS raw" : titles[aprsMonView]));
 
-	// Status strip: state chip, audio level, frames OK / errors, unread messages or dBm
+	displayClearBuf();
+#if defined(HAS_EMCOM_UI)
+	if (emcomStyleEnabled() == false)
+#endif
+	{
+		// Classic style: the title is centred, the MSG field on the right needs the room of "APRS "
+		if ((unread != 0) && (aprsMonRawView == false))
+		{
+			title += 5;
+		}
+	}
+	menuDisplayTitle(title);
+
+	// Status strip: state chip, audio level, frames OK / errors, the RX frequency (issue #45)
 	int16_t sy = (MENU_HEADER_HEIGHT + 2);
 	int16_t x = 2;
 
@@ -1331,11 +1344,26 @@ static void aprsMonDraw(void)
 		x += 26;
 	}
 
-	displayThemeApply(THEME_ITEM_FG_HEADER_TEXT, THEME_ITEM_BG_HEADER_TEXT);
+	// "144.800" (42 px): the frequency the decoder listens on, right aligned
+	uint32_t freq = currentChannelData->rxFreq; // 10 Hz units
+	snprintf(line, sizeof(line), "%u.%03u", (unsigned)(freq / 100000U), (unsigned)((freq % 100000U) / 100U));
+	int16_t freqX = (int16_t)(DISPLAY_SIZE_X - 2 - (int16_t)(strlen(line) * 6));
+	displayThemeApply(THEME_ITEM_FG_RX_FREQ, THEME_ITEM_BG_HEADER_TEXT);
+	displayPrintCore(freqX, sy, line, FONT_SIZE_1, TEXT_ALIGN_LEFT, false);
+
 	snprintf(line, sizeof(line), "OK%u E%u", (unsigned)st.framesOk, (unsigned)st.crcErrors);
+	if ((x + (int16_t)(strlen(line) * 6)) > (freqX - 4))
+	{
+		snprintf(line, sizeof(line), "%u/%u", (unsigned)st.framesOk, (unsigned)st.crcErrors); // big counts
+	}
+	displayThemeApply(THEME_ITEM_FG_HEADER_TEXT, THEME_ITEM_BG_HEADER_TEXT);
 	displayPrintCore(x, sy, line, FONT_SIZE_1, TEXT_ALIGN_LEFT, false);
 
-	uint32_t unread = aprsRxMessageUnreadCount();
+	displayThemeApply(THEME_ITEM_FG_DECORATION, THEME_ITEM_BG);
+	displayDrawFastHLine(0, (APRS_MON_LIST_Y - 2), DISPLAY_SIZE_X, true);
+	displayThemeResetToDefault();
+
+	// Right of the title: the raw frame position, else unread messages, else the view position
 	if (aprsMonRawView)
 	{
 		if (aprsMonRawGone)
@@ -1346,28 +1374,23 @@ static void aprsMonDraw(void)
 		{
 			snprintf(line, sizeof(line), "%u/%u", (unsigned)(aprsMonSelected + 1), (unsigned)aprsRxHistoryCount());
 		}
-		displayPrintCore((DISPLAY_SIZE_X - 2 - (int16_t)(strlen(line) * 6)), sy, line, FONT_SIZE_1, TEXT_ALIGN_LEFT, false);
 	}
 	else if (unread)
 	{
 		snprintf(line, sizeof(line), "MSG %u", (unsigned)unread);
-		aprsMonChip((DISPLAY_SIZE_X - 2 - (int16_t)((strlen(line) * 6) + 4)), sy, line, THEME_ITEM_FG_RX_FREQ);
+		aprsMonChip((DISPLAY_SIZE_X - 2 - (int16_t)((strlen(line) * 6) + 4)), 4, line, THEME_ITEM_FG_RX_FREQ);
+		line[0] = 0;
+	}
+	else if (aprsMonReplyActive == false)
+	{
+		snprintf(line, sizeof(line), "%d/%d", (int)(aprsMonView + 1), (int)APRS_MON_VIEW_MAX);
 	}
 	else
 	{
-		snprintf(line, sizeof(line), "%ddBm", trxGetRSSIdBm(RADIO_DEVICE_PRIMARY));
-		displayThemeApply(THEME_ITEM_FG_DECORATION, THEME_ITEM_BG_HEADER_TEXT);
-		displayPrintCore((DISPLAY_SIZE_X - 2 - (int16_t)(strlen(line) * 6)), sy, line, FONT_SIZE_1, TEXT_ALIGN_LEFT, false);
+		line[0] = 0;
 	}
-
-	displayThemeApply(THEME_ITEM_FG_DECORATION, THEME_ITEM_BG);
-	displayDrawFastHLine(0, (APRS_MON_LIST_Y - 2), DISPLAY_SIZE_X, true);
-	displayThemeResetToDefault();
-
-	// view position in the title bar
-	if ((aprsMonReplyActive == false) && (aprsMonRawView == false))
+	if (line[0] != 0)
 	{
-		snprintf(line, sizeof(line), "%d/%d", (int)(aprsMonView + 1), (int)APRS_MON_VIEW_MAX);
 		displayThemeApply(THEME_ITEM_FG_DECORATION, THEME_ITEM_BG_MENU_NAME);
 		displayPrintCore((DISPLAY_SIZE_X - 3 - (int16_t)(strlen(line) * 6)), 4, line, FONT_SIZE_1, TEXT_ALIGN_LEFT, false);
 		displayThemeResetToDefault();

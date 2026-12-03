@@ -8,6 +8,7 @@ marked *(untested)* build and pass host tests but still need on-air checking.
 ## Unreleased
 
 * **APRS messages: edit a canned text before sending** (issue #44), as in DMR SMS: on the text list `GREEN` sends the canned text as it is, `►` opens it in the text editor first. After sending, the screen goes back to the messages with a `Sending to …` notification (the new message on top).
+* **APRS RX shows the frequency it listens on** (issue #45): right in the status strip (`144.800`), in place of the dBm reading. The unread `MSG n` field moved up to the title bar (in place of the view number while there are unread messages), and so did the frame position of the raw view.
 
 ## R20260131-SP7TQ.8 — 2026-11-27
 
