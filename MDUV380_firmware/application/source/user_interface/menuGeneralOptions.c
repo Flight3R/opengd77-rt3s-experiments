@@ -54,9 +54,6 @@ enum
 #if !defined(PLATFORM_GD77S)
 	GENERAL_OPTIONS_MENU_KEYPAD_AUTOLOCK,
 #endif
-#if defined(HAS_SOFT_VOLUME)
-	GENERAL_OPTIONS_VOLUME_LOCK, // Fork: the keypad lock also locks the volume knob (issue #53)
-#endif
 #if defined(PLATFORM_MD2017)
 	GENERAL_OPTIONS_TRACKBALL_ENABLED,
 #endif
@@ -81,6 +78,9 @@ enum
 	GENERAL_OPTIONS_GPS,
 #endif
 	GENERAL_CHANNELS_ARE_READ_ONLY,
+#if defined(HAS_SOFT_VOLUME)
+	GENERAL_OPTIONS_VOLUME_LOCK, // Fork: the keypad lock also locks the volume knob (issue #53); last, so saved quickkeys keep their entries
+#endif
 	NUM_GENERAL_OPTIONS_MENU_ITEMS
 };
 
