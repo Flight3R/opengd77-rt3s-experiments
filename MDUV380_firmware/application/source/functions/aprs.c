@@ -531,7 +531,7 @@ static void aprsTxEnded(void)
 	HAL_GPIO_WritePin(RX_AUDIO_MUX_GPIO_Port, RX_AUDIO_MUX_Pin, GPIO_PIN_SET);
 #if defined(PLATFORM_MDUV380)
 	// APRS TX borrows this register for tone level; restore FM RX's knob gain.
-	radioSetFMRxAudioGain(getVolumeControl());
+	radioSetFMRxAudioGain(lastVolume); // the applied volume (follows the volume lock)
 #else
 	radioWriteReg2byte(0x44, 0x06, 0xCC); // set back to FM default
 #endif

@@ -258,7 +258,7 @@ void AT1846sSetMode(int mode)
 		I2C_AT1846S_send_Settings(AT1846FMSettings, sizeof(AT1846FMSettings) / AT1846_BYTES_PER_COMMAND);
 #if defined(PLATFORM_MDUV380)
 		// FM settings reload the stock gain; restore the knob's quiet-range value.
-		radioSetFMRxAudioGain(getVolumeControl());
+		radioSetFMRxAudioGain(lastVolume); // the applied volume (follows the volume lock), not the raw knob
 #endif
 	}
 	else
@@ -383,7 +383,7 @@ void radioSetFMRxAudioCaptureActive(bool active)
 	}
 
 	fmRxAudioCaptureActive = active;
-	radioSetFMRxAudioGain(active ? 0 : getVolumeControl());
+	radioSetFMRxAudioGain(active ? 0 : lastVolume);
 }
 
 bool radioReadReg2byte(uint8_t reg, uint8_t *val1, uint8_t *val2)
