@@ -631,7 +631,7 @@ static void updateScreen(bool isFirstRun)
 #endif
 
 				case OPTIONS_MENU_APRS_GLOBAL_CONFIG:
-					leftSide = "Global";
+					leftSide = currentLanguage->aprs_global;
 					if (aprsSettingsCopy.globalConfigIndex == 0U)
 					{
 						rightSideConst = currentLanguage->off;
@@ -1079,28 +1079,30 @@ static bool applySettings(void)
 {
 	if ((aprsSettingsCopy.globalConfigIndex != 0U) && (aprsSettingsCopy.mode != APRS_BEACONING_MODE_OFF))
 	{
+		bool pttMode = (aprsSettingsCopy.mode == APRS_BEACONING_MODE_PTT);
 		CodeplugAPRSConfig_t config = { 0 };
-		bool hasConfig = codeplugAPRSGetDataForIndex(aprsSettingsCopy.globalConfigIndex, &config);
+		bool hasConfig = ((pttMode == false) && codeplugAPRSGetDataForIndex(aprsSettingsCopy.globalConfigIndex, &config));
 
 		if ((hasConfig == false) || (config.txFrequency == 0U) ||
 				(trxGetBandFromFrequency(config.txFrequency) == FREQUENCY_OUT_OF_BAND))
 		{
+			const char *invalidSetting = (pttMode ? currentLanguage->ptt : (hasConfig ? currentLanguage->theme_fg_tx_freq : NULL));
 			char buf[NOTIFICATION_MESSAGE_LEN_MAX];
 
 			menuDataGlobal.menuOptionsTimeout = 0;
-			menuDataGlobal.currentItemIndex = OPTIONS_MENU_APRS_GLOBAL_CONFIG;
+			menuDataGlobal.currentItemIndex = (pttMode ? OPTIONS_MENU_APRS_MODE : OPTIONS_MENU_APRS_GLOBAL_CONFIG);
 			menuDataGlobal.newOptionSelected = true;
 			menuAPRSExitCode |= MENU_STATUS_ERROR;
 			updateScreen(false);
-			snprintf(buf, sizeof(buf), "%s\n%s?", currentLanguage->APRS, (hasConfig ? currentLanguage->theme_fg_tx_freq : currentLanguage->error));
+			snprintf(buf, sizeof(buf), "%s\n%s?", currentLanguage->APRS, (invalidSetting != NULL ? invalidSetting : currentLanguage->error));
 			uiNotificationShowKind(UI_ALERT_ERROR, NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 3000U, buf, true);
 
 			voicePromptsInit();
 			voicePromptsAppendLanguageString(currentLanguage->APRS);
 			voicePromptsAppendLanguageString(currentLanguage->error);
-			if (hasConfig)
+			if (invalidSetting != NULL)
 			{
-				voicePromptsAppendLanguageString(currentLanguage->theme_fg_tx_freq);
+				voicePromptsAppendLanguageString(invalidSetting);
 			}
 			promptsPlayNotAfterTx();
 			return false;

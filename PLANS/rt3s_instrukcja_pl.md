@@ -47,7 +47,7 @@ Na radiu: najnowsze na górze, typ w kolorowym polu, wybrany wpis w całości z 
 
 ### SOS: `SK1 + 9` dwa razy
 
-Dwa naciśnięcia `SK1 + 9` w ciągu 3 s (albo akcja quickkey *SOS*) włączają alarm: migający pasek `EMERGENCY SOS` i beacony APRS z pozycją, symbolem alarmu i tekstem `EMERGENCY SOS` (3 razy co minutę, potem co 2 minuty). SOS używa profilu APRS kanału lub VFO. Gdy tam nie ma poprawnego profilu, używa poprawnego profilu z *Opcje → APRS → Global*. Radio nadaje na częstotliwości QSY używanego profilu, jeśli jest ustawiona. Gdy żaden profil nie jest dostępny, radio pokazuje `SOS: no APRS config`. Alarm wyłączasz ponownym dwukrotnym naciśnięciem `SK1 + 9`.
+Dwa naciśnięcia `SK1 + 9` w ciągu 3 s (albo akcja quickkey *SOS*) włączają alarm: migający pasek `EMERGENCY SOS` i beacony APRS z pozycją, symbolem alarmu i tekstem `EMERGENCY SOS` (3 razy co minutę, potem co 2 minuty). SOS używa profilu APRS kanału lub VFO. Gdy tam nie ma poprawnego profilu, używa poprawnego profilu z *Opcje → APRS → Globalny*. Radio nadaje na częstotliwości QSY używanego profilu, jeśli jest ustawiona. Gdy żaden profil nie jest dostępny, radio pokazuje `SOS: no APRS config`. Alarm wyłączasz ponownym dwukrotnym naciśnięciem `SK1 + 9`.
 
 ### Zrzuty ekranu
 
@@ -200,7 +200,7 @@ Klawisz `#` przełącza widoki: **ramki → stacje → radar → wiadomości →
 #### Wiadomości APRS
 
 * Wiadomość do Ciebie: powiadomienie `NADAWCA:treść` z dźwiękiem, radio samo odsyła ACK (ok. 2 s po odebraniu, gdy kanał jest wolny).
-* Twój znak to nazwa radia (callsign z ustawień) i SSID używanego profilu APRS. Wiadomości i ACK korzystają z profilu kanału lub VFO. Gdy tam nie ma poprawnego profilu, radio używa poprawnego profilu z *Opcje → APRS → Global*. Bez dostępnego profilu radio tylko odbiera.
+* Twój znak to nazwa radia (callsign z ustawień) i SSID używanego profilu APRS. Wiadomości i ACK korzystają z profilu kanału lub VFO. Gdy tam nie ma poprawnego profilu, radio używa poprawnego profilu z *Opcje → APRS → Globalny*. Bez dostępnego profilu radio tylko odbiera.
 * **Odpowiedź:** w widoku wiadomości wybierz wiadomość i naciśnij `GREEN`. **Nowa wiadomość:** to samo w widoku stacji lub radaru na wybranej stacji, albo **`1`** w dowolnym widoku: wpisujesz znak adresata z klawiatury (np. `SP5ABC-9`), `GREEN` zatwierdza.
 * Na liście (`APRS message`, u góry `TO znak`) pierwszy wiersz to **`> Type a message...`**: `GREEN` otwiera edytor, wpisujesz własny tekst (do 67 znaków) i `GREEN` wysyła. Niżej 12 gotowych tekstów (domyślnie `QSL`, `OK`, `73`, `Roger`, `Thanks!`, `Yes`, `No`, `Call me`, `QRV?`, `QRX 5 min`, `On my way`, `QRT`; można je zmienić w *Opcje → APRS → Odpowiedzi*): `GREEN` wysyła wybrany. `*` na liście zmienia adresata, `RED` wraca.
 * Wysłanie złej treści (pusty tekst, sam odstęp) albo złego znaku daje sygnał błędu i edytor zostaje otwarty.
@@ -223,11 +223,13 @@ Klawisze w monitorze:
 
 ### Teksty APRS z radia: Opcje → APRS
 
-W *Opcje → APRS → Global* wybierasz jeden z pierwszych ośmiu profili APRS z codepluga. Profil globalny wymaga poprawnej częstotliwości QSY. Przy `Off` beacony korzystają z profilu przypisanego do bieżącego kanału lub VFO.
+W *Opcje → APRS → Globalny* (`Global` w menu angielskim) wybierasz jeden z pierwszych ośmiu profili APRS z codepluga. Profil globalny wymaga poprawnej częstotliwości QSY. Po wyłączeniu tej opcji beacony korzystają z profilu przypisanego do bieżącego kanału lub VFO.
+
+Opcje APRS odrzucają zapis trybu `PTT` z wybranym profilem globalnym. Automatyczny beacon globalny czeka, gdy radio odbiera FM lub DMR albo skan zatrzymał się na sygnale. Stale otwarta blokada szumów utrzymuje stan zajętości kanału. Ręczne wywołanie beaconu od razu sprawdza zajętość częstotliwości APRS.
 
 Pozycje **Komentarz** i **Odpowiedzi** otwierasz klawiszem `GREEN` albo `►`.
 
-* **Komentarz** (`Komentarz:tekst`): tekst beaconu pozycji (do 23 znaków) w aktywnym profilu APRS. Jeśli zmieniasz wybór w `Global`, zatwierdź go przed edycją komentarza. Zapis z radia trafia do codepluga, więc CPS po odczycie radia pokaże ten sam tekst. Pusty tekst daje beacon bez komentarza. `N/A` oznacza, że profilu nie da się odczytać ani edytować.
+* **Komentarz** (`Komentarz:tekst`): tekst beaconu pozycji (do 23 znaków) w aktywnym profilu APRS. Jeśli zmieniasz wybór w pozycji `Globalny`, zatwierdź go przed edycją komentarza. Zapis z radia trafia do codepluga, więc CPS po odczycie radia pokaże ten sam tekst. Pusty tekst daje beacon bez komentarza. `N/A` oznacza, że profilu nie da się odczytać ani edytować.
 * **Odpowiedzi** (`Odpowiedzi:12`): 12 gotowych tekstów wiadomości dla ekranu APRS RX. `▲`/`▼` wybór, `GREEN` (albo `►`) edycja, `0` przywraca tekst domyślny, `RED` (albo `◄`) powrót. Numer na niebieskim polu = tekst zmieniony, na szarym = domyślny; w pasku tytułu pozycja (np. `3/12`). Zapisane w pamięci flash radia (przetrwają wyłączenie, nie są częścią codeplugu). Zapisanie pustego tekstu też przywraca domyślny.
 
 Komentarz i odpowiedzi zapisują się od razu po `GREEN` w edytorze. Wyjście z *Opcje → APRS* przez `RED` zachowuje te zmiany. Komentarz obowiązuje wszędzie tam, gdzie beacon używa tego profilu.

@@ -561,8 +561,13 @@ the MCU runs at 8 kHz through a voice-band filter, while the sondes send
 Select one of the first eight APRS profiles in the codeplug (1–8).
 The profile needs a valid QSY frequency for beacon TX. Independent beacons
 use that frequency from FM or DMR channels and VFOs, including during channel
-and VFO scans. Tone scan and VFO sweep pause beaconing. Set `Global` to `Off`
-to use the APRS profile assigned to the current channel or VFO.
+and VFO scans. Automatic global beacons wait while the current channel is
+receiving FM or DMR or while a scan is paused on a signal. A continuously open
+squelch keeps the channel busy. A manual beacon checks the APRS frequency
+straight away. Tone scan and VFO sweep pause beaconing. APRS Options rejects
+`PTT` mode with a global profile selected.
+Set `Global` to `Off` to use the APRS profile assigned to the current channel
+or VFO.
 In `Auto` mode with `Decay` off, global beacons keep a fixed schedule at the
 configured interval across channel and VFO changes.
 

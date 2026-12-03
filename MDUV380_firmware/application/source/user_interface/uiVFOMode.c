@@ -1049,7 +1049,7 @@ void uiVFOModeLoadChannelData(bool forceAPRSReset)
 		bool aprsConfigUnsetOrQSY = (currentChannelData->aprsConfigIndex == 0) ||
 				(codeplugAPRSGetDataForIndex(currentChannelData->aprsConfigIndex, &aprsConfig) && (aprsConfig.txFrequency != 0U));
 
-		if ((aprsBeaconingUsesGlobalConfiguration() == false) && (aprsConfigUnsetOrQSY == false))
+		if (aprsConfigUnsetOrQSY == false)
 		{
 			currentChannelData->rxTone = CODEPLUG_CSS_TONE_NONE;
 			currentChannelData->txTone = CODEPLUG_CSS_TONE_NONE;

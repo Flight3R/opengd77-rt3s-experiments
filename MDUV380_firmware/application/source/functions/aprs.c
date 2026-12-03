@@ -1418,12 +1418,10 @@ static void aprsBeaconingTxStateTick(uiEvent_t *ev)
 
 			aprsBcnData.fixedScheduleBeaconTx = false;
 
-			if (aprsBcnData.scanWasActive && uiDataGlobal.Scan.active)
+			if (aprsBcnData.scanWasActive && uiDataGlobal.Scan.active && (uiDataGlobal.Scan.state == SCAN_STATE_SCANNING))
 			{
-				// Keep the scan session (direction, nuisance list, prefetched channel,
-				// Dual Watch side); restart the dwell on the restored frequency.
+				// Restart the dwell on the restored frequency. Paused scans keep their countdown.
 				uiDataGlobal.Scan.timer.timeout = uiDataGlobal.Scan.dwellTime;
-				uiDataGlobal.Scan.state = SCAN_STATE_SCANNING;
 			}
 			aprsBcnData.scanWasActive = false;
 
@@ -1632,6 +1630,13 @@ static bool aprsRfBusy(bool appendToVoiceTx)
 	return ((appendToVoiceTx == false) && (trxTransmissionEnabled || trxIsTransmitting));
 }
 
+static inline bool aprsCurrentChannelBusy(int radioMode)
+{
+	return (LedRead(LED_GREEN) || ((audioAmpGetStatus() & AUDIO_AMP_CHANNEL_RF) != 0) ||
+			((radioMode == RADIO_MODE_DIGITAL) && (slotState != DMR_STATE_IDLE)) ||
+			(uiDataGlobal.Scan.active && (uiDataGlobal.Scan.state != SCAN_STATE_SCANNING)));
+}
+
 // Position beacons and data frames borrow the same RF path. Let the APRS
 // state machine restore it after a successful TX or a busy-channel rejection.
 static bool aprsStartIndependentTx(uint32_t txFrequency, bool qsy)
@@ -1656,6 +1661,8 @@ static bool aprsStartIndependentTx(uint32_t txFrequency, bool qsy)
 		trxSetRxCSS(RADIO_DEVICE_PRIMARY, CODEPLUG_CSS_TONE_NONE);
 		aprsBcnData.hasDoneQSY = true;
 		vTaskDelay((40U / portTICK_PERIOD_MS));
+		// Refresh the RX indicators on the APRS frequency before the busy check.
+		trxCheckAnalogSquelch();
 	}
 
 	// Avoid a collision on the APRS frequency.
@@ -1708,11 +1715,11 @@ bool aprsBeaconingSendBeacon(bool fromSatScreen, bool forcedManualBeaconing)
 	int radioMode = trxGetMode();
 	bool pttMode = ((fromSatScreen == false) && (beaconMode == APRS_BEACONING_MODE_PTT));
 	bool useExistingTx = (fromSatScreen || pttMode);
-	bool scanPermitted = (aprsBeaconingUsesGlobalConfiguration() && (fromSatScreen == false));
+	bool globalBeacon = ((fromSatScreen == false) && aprsBeaconingUsesGlobalConfiguration());
 	bool unsupportedScan = (uiDataGlobal.Scan.toneActive ||
 			((menuSystemGetRootMenuNumber() == UI_VFO_MODE) && uiVFOModeSweepSessionIsActive()));
 
-	if ((uiDataGlobal.Scan.active && (scanPermitted == false)) || unsupportedScan ||
+	if ((uiDataGlobal.Scan.active && (globalBeacon == false)) || unsupportedScan ||
 			(radioMode == RADIO_MODE_NONE) || aprsBeaconingIsTransmitting() || aprsRfBusy(useExistingTx) ||
 			settingsIsOptionBitSet(BIT_TX_INHIBIT))
 	{
@@ -1733,8 +1740,8 @@ bool aprsBeaconingSendBeacon(bool fromSatScreen, bool forcedManualBeaconing)
 		return false;
 	}
 
-	// PTT stays on the analog voice transmission. A DMR channel needs QSY.
-	if ((pttMode && ((radioMode != RADIO_MODE_ANALOG) || (ticksTimerHasExpired(&aprsBcnData.nextBeaconTimer) == false))) ||
+	// PTT appends to the analog voice transmission and cannot use a global profile.
+	if ((pttMode && (globalBeacon || (radioMode != RADIO_MODE_ANALOG) || (ticksTimerHasExpired(&aprsBcnData.nextBeaconTimer) == false))) ||
 			((radioMode == RADIO_MODE_DIGITAL) && (config->txFrequency == 0U)))
 	{
 		return false;
@@ -1790,6 +1797,12 @@ bool aprsBeaconingSendBeacon(bool fromSatScreen, bool forcedManualBeaconing)
 					&& (qsy == false) && (codeplugChannelGetFlag(currentChannelData, CHANNEL_FLAG_OUT_OF_BAND) == 0)
 #endif
 				))
+		{
+			return false;
+		}
+
+		// Defer before retuning so the pending beacon can retry on the next check.
+		if (qsy && (anyManualMode == false) && aprsCurrentChannelBusy(radioMode))
 		{
 			return false;
 		}

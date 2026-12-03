@@ -257,9 +257,9 @@ static void coordinateUpdate(int coord)
 	freqEnterReset();
 }
 
-static bool usesChannelAPRSConfiguration(void)
+static bool channelAllowsVOX(void)
 {
-	return ((aprsBeaconingUsesGlobalConfiguration() == false) && (tmpChannel.aprsConfigIndex != 0U));
+	return ((tmpChannel.chMode == RADIO_MODE_DIGITAL) || (tmpChannel.aprsConfigIndex == 0U));
 }
 
 static void readAprsConfig(void)
@@ -481,7 +481,7 @@ static void updateScreen(bool isFirstRun, bool allowedToSpeakUpdate)
 					case CH_DETAILS_RXCSS:
 						{
 							if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-									((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+									((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 							{
 								if (RxCSSType == CSS_TYPE_CTCSS)
 								{
@@ -504,7 +504,7 @@ static void updateScreen(bool isFirstRun, bool allowedToSpeakUpdate)
 						break;
 					case CH_DETAILS_TXCSS:
 						if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-								((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+								((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 						{
 							if  (TxCSSType == CSS_TYPE_CTCSS)
 							{
@@ -586,7 +586,7 @@ static void updateScreen(bool isFirstRun, bool allowedToSpeakUpdate)
 						rightSideConst = ((codeplugChannelGetFlag(&tmpChannel, CHANNEL_FLAG_ALL_SKIP) != 0) ? currentLanguage->yes : currentLanguage->no);
 						break;
 					case CH_DETAILS_VOX:
-						if ((tmpChannel.chMode == RADIO_MODE_DIGITAL) || (usesChannelAPRSConfiguration() == false))
+						if (channelAllowsVOX())
 						{
 							rightSideConst = ((codeplugChannelGetFlag(&tmpChannel, CHANNEL_FLAG_VOX) != 0) ? currentLanguage->on : currentLanguage->off);
 						}
@@ -1214,7 +1214,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_RXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1228,7 +1228,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_TXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1314,7 +1314,10 @@ static void handleEvent(uiEvent_t *ev)
 					}
 					break;
 				case CH_DETAILS_VOX:
-					codeplugChannelSetFlag(&tmpChannel, CHANNEL_FLAG_VOX, 1);
+					if (channelAllowsVOX())
+					{
+						codeplugChannelSetFlag(&tmpChannel, CHANNEL_FLAG_VOX, 1);
+					}
 					break;
 				case CH_DETAILS_POWER:
 					if (uiDataGlobal.currentSelectedChannelNumber == CH_DETAILS_VFO_CHANNEL)
@@ -1453,7 +1456,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_RXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1467,7 +1470,7 @@ static void handleEvent(uiEvent_t *ev)
 					break;
 				case CH_DETAILS_TXCSS:
 					if ((tmpChannel.chMode == RADIO_MODE_ANALOG) &&
-							((usesChannelAPRSConfiguration() == false) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
+							((tmpChannel.aprsConfigIndex == 0) || (hasAprsConfig && (aprsConfig.txFrequency != 0U))))
 					{
 						bool voicePromptWasPlaying = voicePromptsIsPlaying();
 
@@ -1571,7 +1574,10 @@ static void handleEvent(uiEvent_t *ev)
 					}
 					break;
 				case CH_DETAILS_VOX:
-					codeplugChannelSetFlag(&tmpChannel, CHANNEL_FLAG_VOX, 0);
+					if (channelAllowsVOX())
+					{
+						codeplugChannelSetFlag(&tmpChannel, CHANNEL_FLAG_VOX, 0);
+					}
 					break;
 				case CH_DETAILS_POWER:
 					if (uiDataGlobal.currentSelectedChannelNumber == CH_DETAILS_VFO_CHANNEL)

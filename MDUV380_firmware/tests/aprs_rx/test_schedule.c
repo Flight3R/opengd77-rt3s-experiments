@@ -88,13 +88,20 @@ static void testTransmissionCrossingSlotCoalescesAtCompletion(void)
 	aprsScheduleArm(&schedule, 0U, 60000U);
 	CHECK(aprsScheduleTick(&schedule, 60000U));
 
-	/* A busy channel delays key-up until just before the second slot. */
+	/* The current channel is busy; retries before QSY leave the slot pending. */
+	CHECK(aprsScheduleTick(&schedule, 61000U));
+	CHECK(aprsScheduleTick(&schedule, 62000U));
+	CHECK(schedule.pending);
+
+	/* Key-up just before the second slot still leaves the request pending. */
 	CHECK(aprsScheduleTick(&schedule, 119500U));
 	CHECK(schedule.anchor == 60000U);
+	CHECK(schedule.pending);
 
-	/* The caller cannot tick while transmitting, and finishes after 120 s. */
+	/* APRS_TX_FINISHED coalesces elapsed slots and acknowledges the request. */
 	CHECK(aprsScheduleTick(&schedule, 120600U));
 	aprsScheduleAcknowledge(&schedule);
+	CHECK(!schedule.pending);
 	CHECK(schedule.anchor == 120000U);
 	CHECK(!aprsScheduleTick(&schedule, 120601U));
 	CHECK(!aprsScheduleTick(&schedule, 179999U));
