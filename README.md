@@ -622,7 +622,8 @@ view number, status strip, key bar):
   these keys in its key bar.
 * **Selected satellite (2/4)**: AZ / EL, Doppler corrected RX / TX,
   power, countdown `AOS in` / `LOS in` and maximum elevation. `1` / `2` /
-  `3` pick the voice / APRS / other frequency, `9` opens SSTV with the
+  `3` pick the voice / APRS / other frequency, on the ISS `4` picks its SSTV
+  downlink 437.550 FM (RX only, not in the codeplug), `9` opens SSTV with the
   Doppler retune running, `#` jumps to the next satellite in view.
 * **Sky plot (3/4)** and **pass details (4/4)** (`▲▼` switch views, `◄►`
   step through the passes, `RED` back to the list).
@@ -639,12 +640,13 @@ CW decoding is paused (the SSTV decoder borrows their memory), and so are
 APRS beacons and message replies.
 
 * **Frequency**: `UP` / `DOWN` step through the channel / VFO the screen was
-  opened on, ISS 145.800 and 437.800 (FM, wide, no CTCSS). The presets are
-  RX only (PTT just beeps); leaving the screen goes back to the channel.
+  opened on, ISS 145.800, 437.800 and ISS SSTV 437.550 (FM, wide, no
+  CTCSS). The presets are RX only (PTT just beeps); leaving the screen goes
+  back to the channel.
 * **Doppler**: on the satellite screen select a satellite and press `9`.
-  SSTV opens on that satellite's frequency and keeps the Doppler retune
-  running once a second (TLE, clock and position needed, as for the
-  satellite screen). On 2 m FM it matters little (±3.5 kHz); on 70 cm
+  SSTV opens on that satellite's frequency (on the ISS press `4` first for
+  437.550) and keeps the Doppler retune running once a second (TLE, clock
+  and position needed, as for the satellite screen). On 2 m FM it matters little (±3.5 kHz); on 70 cm
   (±10 kHz) it keeps the signal in the filter.
 * **Saved pictures**: every picture of 30 lines or more is saved to the SPI
   flash with its UTC time, mode and frequency; the 8 newest are kept
