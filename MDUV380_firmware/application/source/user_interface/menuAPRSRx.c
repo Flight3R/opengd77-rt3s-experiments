@@ -31,7 +31,8 @@
 // '*' raw: full TNC2 text + hex dump), stations (distance / bearing / age),
 // radar (north up, own position in the centre) and APRS messages (the DTMF / CW / STQC
 // decoders: menuDecoders.c, SSTV: menuSSTV.c). '0' clears the current view. GREEN on a message / station:
-// reply / new message (canned texts, editable in Options > APRS, or a text typed on the keypad);
+// reply / new message (canned texts, editable in Options > APRS, or a text typed on the keypad;
+// GREEN sends a canned text as it is, RIGHT edits it first);
 // '1': new message to a callsign typed on the keypad; '*' on a station: GPS waypoint, long '*': also
 // saved in the waypoint list (fieldData.h) under the callsign.
 #define APRS_MON_REDRAW_MS      1000U
@@ -1166,10 +1167,11 @@ static void aprsMonDrawReply(void)
 		aprsMonPrintRow((APRS_MON_LIST_Y + ((r + 1) * FONT_SIZE_1_HEIGHT) + 2), line, "", (i == aprsMonReplyIndex));
 	}
 
-	aprsMonFooter("GRN SEND  * TO  RED BACK", NULL, THEME_ITEM_FG_DEFAULT);
+	aprsMonFooter("GRN SEND >EDIT *TO RED", NULL, THEME_ITEM_FG_DEFAULT);
 }
 
-static void aprsMonEditStart(aprsMonEdit_t stage)
+// 'text': the text the editor starts with (a canned reply to edit, issue #44), NULL: empty
+static void aprsMonEditStart(aprsMonEdit_t stage, const char *text)
 {
 	aprsMonEditStage = stage;
 	if (stage == APRS_MON_EDIT_TO)
@@ -1179,14 +1181,19 @@ static void aprsMonEditStart(aprsMonEdit_t stage)
 	}
 	else
 	{
-		aprsMonText[0] = 0;
+		snprintf(aprsMonText, (APRS_TEXT_MSG_MAX + 1), "%s", ((text != NULL) ? text : ""));
 		uiTextEditStart(aprsMonText, APRS_TEXT_MSG_MAX, false);
 	}
 }
 
+// Back to the messages (the new one on top, '?' until the ACK comes) with a notification, as DMR SMS does
 static void aprsMonSend(const char *text)
 {
+	char buf[SCREEN_LINE_BUFFER_SIZE];
+
 	aprsRxSendMessage(aprsMonReplyTo, text);
+	snprintf(buf, sizeof(buf), "Sending to\n%s", aprsMonReplyTo);
+	uiNotificationShow(NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 1500U, buf, false);
 	aprsMonReplyActive = false;
 	aprsMonEditStage = APRS_MON_EDIT_NONE;
 	aprsMonView = APRS_MON_VIEW_MESSAGES;
@@ -1433,27 +1440,33 @@ static bool aprsMonHandleEvent(uiEvent_t *ev)
 		{
 			aprsMonReplyIndex++;
 		}
-		else if (KEYCHECK_SHORTUP(ev->keys, KEY_GREEN))
+		else if (KEYCHECK_SHORTUP(ev->keys, KEY_GREEN) || KEYCHECK_SHORTUP(ev->keys, KEY_RIGHT))
 		{
+			// GREEN sends the canned reply as it is, RIGHT opens it in the editor first (issue #44)
+			char text[APRS_TEXT_MSG_MAX + 1];
+
+			text[0] = 0;
+			if (aprsMonReplyIndex > 0)
+			{
+				fieldAprsReplyGet((int)(aprsMonReplyIndex - 1), text);
+			}
+
 			if (aprsMonReplyTo[0] == 0)
 			{
-				aprsMonEditStart(APRS_MON_EDIT_TO);
+				aprsMonEditStart(APRS_MON_EDIT_TO, NULL);
 			}
-			else if (aprsMonReplyIndex == 0)
+			else if (KEYCHECK_SHORTUP(ev->keys, KEY_GREEN) && (text[0] != 0))
 			{
-				aprsMonEditStart(APRS_MON_EDIT_TEXT);
+				aprsMonSend(text);
 			}
 			else
 			{
-				char text[APRS_TEXT_MSG_MAX + 1];
-
-				fieldAprsReplyGet((int)(aprsMonReplyIndex - 1), text);
-				aprsMonSend(text);
+				aprsMonEditStart(APRS_MON_EDIT_TEXT, text);
 			}
 		}
 		else if (KEYCHECK_SHORTUP(ev->keys, KEY_STAR))
 		{
-			aprsMonEditStart(APRS_MON_EDIT_TO);
+			aprsMonEditStart(APRS_MON_EDIT_TO, NULL);
 		}
 		else if (KEYCHECK_SHORTUP(ev->keys, KEY_RED))
 		{
@@ -1554,7 +1567,7 @@ static bool aprsMonHandleEvent(uiEvent_t *ev)
 		aprsMonReplyTo[0] = 0;
 		aprsMonReplyActive = true;
 		aprsMonReplyIndex = 0;
-		aprsMonEditStart(APRS_MON_EDIT_TO);
+		aprsMonEditStart(APRS_MON_EDIT_TO, NULL);
 		aprsMonDraw();
 		return true;
 	}

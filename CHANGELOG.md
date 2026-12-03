@@ -5,6 +5,10 @@ This is an independent fork maintained by **Marcin SP7TQ**, based on the
 upstream [OpenGD77](https://www.opengd77.com/) R20260131 source. Features
 marked *(untested)* build and pass host tests but still need on-air checking.
 
+## Unreleased
+
+* **APRS messages: edit a canned text before sending** (issue #44), as in DMR SMS: on the text list `GREEN` sends the canned text as it is, `►` opens it in the text editor first. After sending, the screen goes back to the messages with a `Sending to …` notification (the new message on top).
+
 ## R20260131-SP7TQ.8 — 2026-11-27
 
 * **Event log recording can be paused** (issue #32): `#` on the Event log screen switches recording off and on (kept in the settings, the title shows `OFF`). The switch is logged as `log off` / `log on`.

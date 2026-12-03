@@ -575,8 +575,12 @@ views, cycled with `#`:
 * **messages** — APRS messages to you (acknowledged automatically, about 2 s
   later), bulletins and your own messages with their state (`...` waiting,
   `ACK`, `REJ`, `FAIL`, `noTX`). `GREEN` replies to the selected message, or
-  starts a message to the station selected in the stations / radar view,
-  with a canned text (`QSL`, `73`, `Roger`...). Sent messages are retried
+  starts a message to the station selected in the stations / radar view
+  (`1`: to a callsign typed on the keypad). Pick the text: `GREEN` sends a
+  canned text (`QSL`, `73`, `Roger`...) as it is, `►` opens it in the text
+  editor first, the top row types a new one, `*` changes the recipient.
+  After sending the screen goes back to the messages (the new one on top)
+  with a `Sending to …` notification. Sent messages are retried
   every 30 s, 3 times at most. Your call is the radio name + the SSID of the
   channel APRS configuration, TX goes to its QSY frequency when set,
 * **DTMF** — decoded DTMF digits (Goertzel, twist / energy checks),
