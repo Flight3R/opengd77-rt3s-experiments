@@ -274,6 +274,12 @@ Odbiór obrazków SSTV w FM: Robot 36/72, Martin M1/M2, Scottie S1/S2, PD 90/120
 
 W nagłówku ekranu VFO i kanału, na lewo od napisu `GPS`, są 4 słupki pokazujące położenie gałki głośności; `x` oznacza wyciszenie. Duży pasek głośności podczas kręcenia gałką włącza się w *Opcje → Wyświetlacz → Visual volume* (opcja z oryginalnego OpenGD77).
 
+### Globalna blokada szumów: Opcje → Radio → Global SQL
+
+W FM ustawienie *Global SQL* `On` daje jeden poziom squelcha dla wszystkich kanałów, VFO i odbioru satelitarnego. Radio zachowuje go przy zmianie kanału i po wyłączeniu. Po włączeniu opcji radio przejmuje SQL bieżącego kanału lub VFO. Gdy ma on wartość `0` (`Master`), radio bierze domyślny SQL pasma z *Opcje → Radio → Squelch*. Ustawienie `Off` (domyślne) przywraca squelch danego kanału lub VFO.
+
+Na ekranach kanału, VFO i RSSI użyj `UP` / `DOWN`. Podczas odbioru satelitarnego użyj pokrętła kanałów, które działa tam jak `◄` / `►`. DMR używa progów pasma, a tryb monitora (przytrzymanie `SK2`) otwiera squelch.
+
 ### Ślad GPS do GPX
 
 Radio zapisuje ślad (zdania NMEA) do flasha, gdy w *Opcje → GPS* jest tryb **On+Log** (2 MB, kilka dni jazdy). Na komputerze, z radiem włączonym i podłączonym przez USB:

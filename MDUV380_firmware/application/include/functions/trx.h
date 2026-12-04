@@ -118,6 +118,8 @@ extern volatile int8_t Mod2Offset;
 extern volatile bool trxIsTransmittingDMR;
 extern volatile uint32_t trxDMRstartTime;
 
+uint8_t trxGetAnalogSquelchLevel(uint32_t band); // Fork: FM squelch 1..21, the global one (Options > Radio > Global SQL) or the channel's
+void trxStepAnalogSquelch(int dir); // Fork: UP / DOWN in FM, steps the global squelch when it is on, else the channel's
 bool trxCarrierDetected(RadioDevice_t deviceId);
 bool trxCheckDigitalSquelch(RadioDevice_t deviceId);
 bool trxCheckAnalogSquelch(void);

@@ -5,6 +5,10 @@ This is an independent fork maintained by **Marcin SP7TQ**, based on the
 upstream [OpenGD77](https://www.opengd77.com/) R20260131 source. Features
 marked *(untested)* build and pass host tests but still need on-air checking.
 
+## Unreleased
+
+* **Global squelch.** *Options → Radio → Global SQL* `On` gives FM channels and VFOs one squelch level that survives channel changes and power off. Use the usual squelch controls on the channel and VFO screens (`UP` / `DOWN` on the RT3S / MD-UV380, `◄` / `►` on the RT84 / DM-1701). Turning it on starts at the squelch level of the current channel or VFO, or at the band default if that setting is `0` (`Master`). `Off` (the default) uses the squelch setting of each channel or VFO. DMR uses its band thresholds *(untested on the radio)*.
+
 ## R20260131-SP7TQ.9 — 2026-12-03
 
 * **APRS messages: edit a canned text before sending** (issue #44), as in DMR SMS: on the text list `GREEN` sends the canned text as it is, `►` opens it in the text editor first. After sending, the screen goes back to the messages with a `Sending to …` notification (the new message on top).

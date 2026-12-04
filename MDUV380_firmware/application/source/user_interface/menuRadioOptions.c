@@ -61,6 +61,7 @@ enum
 #if defined(PLATFORM_MDUV380) && !defined(PLATFORM_VARIANT_UV380_PLUS_10W)
 	RADIO_OPTIONS_MENU_FORCE_10W,
 #endif
+	RADIO_OPTIONS_MENU_GLOBAL_SQUELCH, // Fork: one FM squelch for every channel and VFO. Last entry, so saved quickkeys keep their targets
 	NUM_RADIO_OPTIONS_MENU_ITEMS
 };
 
@@ -227,6 +228,10 @@ static void updateScreen(bool isFirstRun)
 					rightSideUnitsStr = "W";
 					break;
 #endif
+				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
+					leftSide = "Global SQL";
+					rightSideConst = ((nonVolatileSettings.globalSquelch != 0U) ? currentLanguage->on : currentLanguage->off);
+					break;
 			}
 
 			snprintf(buf, SCREEN_LINE_BUFFER_SIZE, "%s:%s", leftSide, (rightSideVar[0] ? rightSideVar : (rightSideConst ? rightSideConst : "")));
@@ -487,6 +492,13 @@ static void handleEvent(uiEvent_t *ev)
 					}
 					break;
 #endif
+				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
+					if (nonVolatileSettings.globalSquelch == 0U)
+					{
+						// Starts from the squelch heard now (the channel's, or the band default)
+						settingsSet(nonVolatileSettings.globalSquelch, trxGetAnalogSquelchLevel(currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND]));
+					}
+					break;
 			}
 		}
 		else if (KEYCHECK_PRESS(ev->keys, KEY_LEFT)
@@ -599,6 +611,12 @@ static void handleEvent(uiEvent_t *ev)
 					}
 					break;
 #endif
+				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
+					if (nonVolatileSettings.globalSquelch != 0U)
+					{
+						settingsSet(nonVolatileSettings.globalSquelch, (uint8_t)0U);
+					}
+					break;
 			}
 		}
 		else if ((ev->keys.event & KEY_MOD_PRESS) && (menuDataGlobal.menuOptionsTimeout > 0))
