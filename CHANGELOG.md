@@ -7,6 +7,7 @@ marked *(untested)* build and pass host tests but still need on-air checking.
 
 ## Unreleased
 
+* **Fix: radio froze while an APRS message was retried** (issue #64): with ECO power saving on (the default) the HR-C6000 is powered down between short receive windows when nothing is heard, which stops the I2S clock of the APRS receiver. Stopping that receiver before a transmission (a message retry 30 s later when no ACK came, an ACK, a beep) then hung in the ST HAL `HAL_I2S_DMAStop()`, whose timeouts never leave the wait loop: keys, volume knob and power off were dead until the battery was removed. The waits now give up after the timeout.
 * **Fix: APRS messages sent and then left behind** (issue #58): since SP7TQ.8 leaving the APRS RX screen switched the receiver off (issue #36), and with it the retries, the ACK and the reply of a message just sent, unless background RX was on. A sent message now keeps the APRS receiver on, on any screen, until it is acked or given up and for 5 minutes after it was sent, so replies from WXBOT and other services arrive (notification, messages list) and show up in the frames. Background RX (`SK1` + `4` on the VFO / channel screen) still receives all the time.
 * **EMCOM status bar easier to read** (issues #59, #62): lit volume bars are 2 px wide at full height and unlit ones only a short floor, so the level reads at a glance; on the green RX / red TX bar the `GPS` and `a` indicators without a fix / beacon are drawn in the bar text colour in the thin font instead of a dim grey that disappeared on green.
 
