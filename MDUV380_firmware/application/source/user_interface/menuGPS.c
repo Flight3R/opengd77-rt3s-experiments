@@ -37,17 +37,17 @@
 static void updateScreen(bool isFirstRun, bool forceRedraw);
 static void handleEvent(uiEvent_t *ev);
 
-// Fork: "Waypoint" page. GREEN marks the current position (kept in RAM until
-// power off); the page then shows distance and bearing back to it, with an
-// arrow that is relative to the direction of travel when moving (ahead = up)
-// and north-up when standing still.
+// Fork: "Waypoint" page. GREEN marks a GPS fix or, when the receiver is off
+// or undetected, the saved position. The waypoint stays in RAM until power off.
+// The arrow is relative to the direction of travel when moving (ahead = up)
+// and north-up when standing still or using the location from Radio Info.
 #if defined(PLATFORM_MDUV380) || defined(PLATFORM_MD380) || defined(PLATFORM_RT84_DM1701)
 #define GPS_WAYPOINT_PAGE
 static bool waypointIsSet = false;
 static double waypointLat = 0.0;
 static double waypointLon = 0.0;
 static bool displayWaypoint(bool isFirstRun, bool forceRedraw);
-static bool waypointMarkHere(void);
+static uiPositionSource_t waypointMarkHere(void);
 
 // Fork: shared with the APRS RX monitor (radar marker, "station -> waypoint")
 bool gpsWaypointGet(double *lat, double *lon)
@@ -385,12 +385,13 @@ menuStatus_t menuGPS(uiEvent_t *ev, bool isFirstRun)
 		else
 		{
 			updateTick++;
-			// Limits updateScreen() calling frequency rate to every second, if a new GPS info is available, GPS_STATUS_TIME_UPDATED excepted.
+			// Check for a GPS mode change or new GPS data at most once per second.
 			// The functions called by updateScreen() are also filtering and limiting the screen redrawing, depending on the displayed page.
 			if ((updateTick > 1000) &&
-					((gpsData.Status & (GPS_STATUS_FIX_UPDATED | GPS_STATUS_FIXTYPE_UPDATED | GPS_STATUS_POSITION_UPDATED |
-							GPS_STATUS_HDOP_UPDATED | GPS_STATUS_COURSE_UPDATED | GPS_STATUS_SPEED_UPDATED | GPS_STATUS_HEIGHT_UPDATED |
-							GPS_STATUS_GPS_SATS_UPDATED | GPS_STATUS_BD_SATS_UPDATED))
+					((prevGPSState != SETTINGS_GPS_MODE_GET(nonVolatileSettings)) ||
+							(gpsData.Status & (GPS_STATUS_FIX_UPDATED | GPS_STATUS_FIXTYPE_UPDATED | GPS_STATUS_POSITION_UPDATED |
+									GPS_STATUS_HDOP_UPDATED | GPS_STATUS_COURSE_UPDATED | GPS_STATUS_SPEED_UPDATED | GPS_STATUS_HEIGHT_UPDATED |
+									GPS_STATUS_GPS_SATS_UPDATED | GPS_STATUS_BD_SATS_UPDATED))
 #if defined(HAS_EMCOM_UI)
 							// Fork: the EMCOM status page has a clock and the search timer, redrawn every second
 							|| (emcomStyleEnabled() && (menuDataGlobal.currentItemIndex == PAGE_STATUS) &&
@@ -1919,9 +1920,20 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 {
 	char buffer[SCREEN_LINE_BUFFER_SIZE];
 	bool res = false;
+	gpsMode_t gpsMode = SETTINGS_GPS_MODE_GET(nonVolatileSettings);
+	bool gpsOn = (gpsMode > GPS_MODE_OFF);
+	int page = menuDataGlobal.currentItemIndex;
+#if defined(GPS_WAYPOINT_PAGE)
+	// Fork: the waypoint page works without the receiver (MANUAL position, # editor, saved list)
+	bool drawWithoutReceiver = (page == PAGE_WAYPOINT);
+#else
+	bool drawWithoutReceiver = false;
+#endif
 
-	if (SETTINGS_GPS_MODE_GET(nonVolatileSettings) > GPS_MODE_OFF)
+	if (gpsOn || drawWithoutReceiver)
 	{
+		bool redrawPage = (forceRedraw || (prevGPSState != gpsMode));
+
 #if defined(HAS_EMCOM_UI)
 		if (emIsEmcomPage())
 		{
@@ -1931,7 +1943,7 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 		}
 		else
 #endif
-		switch(menuDataGlobal.currentItemIndex)
+		switch(page)
 		{
 #if defined(HAS_EMCOM_UI)
 			case PAGE_STATUS: // EMCOM style only, drawn above
@@ -1963,7 +1975,7 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 
 #if defined(GPS_WAYPOINT_PAGE)
 			case PAGE_WAYPOINT:
-				res = displayWaypoint(isFirstRun, forceRedraw);
+				res = displayWaypoint(isFirstRun, redrawPage);
 				break;
 #endif
 
@@ -1980,7 +1992,7 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 		//
 		// Update the Voice Prompts
 		//
-		if (gpsData.Status & GPS_STATUS_HAS_FIX)
+		if (gpsOn && (gpsData.Status & GPS_STATUS_HAS_FIX))
 		{
 			bool vpIsPlaying = voicePromptsIsPlaying();
 			uint16_t inViewAndUsableSats = getTotalNumberOfUsableSats();
@@ -2037,7 +2049,7 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 				}
 			}
 		}
-		else
+		else if (gpsOn)
 		{
 			//                               |--> fix got lost
 			if (isFirstRun || forceRedraw || (gpsData.Status & GPS_STATUS_FIX_UPDATED))
@@ -2096,7 +2108,7 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 	}
 	else
 	{
-		if (isFirstRun || forceRedraw || (prevGPSState != SETTINGS_GPS_MODE_GET(nonVolatileSettings)))
+		if (isFirstRun || forceRedraw || (prevGPSState != gpsMode))
 		{
 #if defined(HAS_EMCOM_UI)
 			const bool emPage = emIsEmcomPage();
@@ -2112,7 +2124,7 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 				displayFillRect(0, (((DISPLAY_SIZE_Y - FONT_SIZE_3_HEIGHT) >> 1) + (FONT_SIZE_3_HEIGHT >> 1)), DISPLAY_SIZE_X, FONT_SIZE_3_HEIGHT, true);
 			}
 
-			if (SETTINGS_GPS_MODE_GET(nonVolatileSettings) == GPS_MODE_OFF)
+			if (gpsMode == GPS_MODE_OFF)
 			{
 #if defined(HAS_EMCOM_UI)
 				if (emPage == false)
@@ -2122,12 +2134,6 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 					displayThemeApply(THEME_ITEM_FG_WARNING_NOTIFICATION, THEME_ITEM_BG);
 					displayPrintCentered(((DISPLAY_SIZE_Y - FONT_SIZE_3_HEIGHT) >> 1) + (FONT_SIZE_3_HEIGHT >> 1), buffer, FONT_SIZE_3);
 					displayThemeResetToDefault();
-				}
-
-				if (forceRedraw == false)
-				{
-					voicePromptsAppendLanguageString(currentLanguage->gps);
-					voicePromptsAppendLanguageString(currentLanguage->off);
 				}
 			}
 			else
@@ -2141,16 +2147,16 @@ static bool displayGPSData(bool isFirstRun, bool forceRedraw)
 					displayPrintCentered(((DISPLAY_SIZE_Y - FONT_SIZE_3_HEIGHT) >> 1) + (FONT_SIZE_3_HEIGHT >> 1), buffer, FONT_SIZE_3);
 					displayThemeResetToDefault();
 				}
-
-				if (forceRedraw == false)
-				{
-					voicePromptsAppendLanguageString(currentLanguage->no);
-					voicePromptsAppendLanguageString(currentLanguage->gps);
-				}
 			}
 
 			res = true;
 		}
+	}
+
+	if (gpsOn == false && forceRedraw == false && (isFirstRun || (prevGPSState != gpsMode)))
+	{
+		voicePromptsAppendLanguageString((gpsMode == GPS_MODE_OFF) ? currentLanguage->gps : currentLanguage->no);
+		voicePromptsAppendLanguageString((gpsMode == GPS_MODE_OFF) ? currentLanguage->off : currentLanguage->gps);
 	}
 
 	// First run
@@ -2301,10 +2307,13 @@ static void handleEvent(uiEvent_t *ev)
 #if defined(GPS_WAYPOINT_PAGE)
 	else if (KEYCHECK_SHORTUP(ev->keys, KEY_GREEN) && (menuDataGlobal.currentItemIndex == PAGE_WAYPOINT))
 	{
-		if (waypointMarkHere())
+		uiPositionSource_t source = waypointMarkHere();
+
+		if (source != UI_POSITION_NONE)
 		{
 			soundSetMelody(MELODY_ACK_BEEP);
-			uiNotificationShow(NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 1000U, "Waypoint set", false);
+			uiNotificationShow(NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 1000U,
+					(source == UI_POSITION_MANUAL) ? "Waypoint set\n(MANUAL)" : "Waypoint set", false);
 			isDirty = true;
 		}
 		else
@@ -2346,23 +2355,24 @@ static void handleEvent(uiEvent_t *ev)
 #define WAYPOINT_ARROW_R       30
 #define WAYPOINT_TEXT_X        80
 
-static bool waypointPositionIsValid(void)
+static bool waypointCanMarkHere(uiPositionSource_t source)
 {
-	return ((gpsData.Status & (GPS_STATUS_HAS_FIX | GPS_STATUS_HAS_POSITION)) == (GPS_STATUS_HAS_FIX | GPS_STATUS_HAS_POSITION));
+	return ((source == UI_POSITION_GPS) ||
+			((source == UI_POSITION_MANUAL) && (SETTINGS_GPS_MODE_GET(nonVolatileSettings) <= GPS_MODE_OFF)));
 }
 
-static bool waypointMarkHere(void)
+static uiPositionSource_t waypointMarkHere(void)
 {
-	if (waypointPositionIsValid() == false)
+	double lat, lon;
+	uiPositionSource_t source = uiGetOwnPosition(&lat, &lon);
+
+	if (waypointCanMarkHere(source) == false)
 	{
-		return false;
+		return UI_POSITION_NONE;
 	}
 
-	waypointLat = gpsData.LatitudeHiRes;
-	waypointLon = gpsData.LongitudeHiRes;
-	waypointIsSet = true;
-
-	return true;
+	gpsWaypointSet(lat, lon);
+	return source;
 }
 
 // Arrow pointing at angleDeg (0 = up, clockwise).
@@ -2408,10 +2418,24 @@ static bool displayWaypoint(bool isFirstRun, bool forceRedraw)
 		return true;
 	}
 
+	double lat, lon;
+	uiPositionSource_t source = uiGetOwnPosition(&lat, &lon);
+
+	if (source == UI_POSITION_MANUAL)
+	{
+		displayThemeApply(THEME_ITEM_FG_RSSI_BAR_S9P, THEME_ITEM_BG);
+		displayPrintAt(WAYPOINT_TEXT_X, MENU_HEADER_HEIGHT + 4, "MANUAL", FONT_SIZE_1_BOLD);
+		displayThemeResetToDefault();
+	}
+
 	if (waypointIsSet == false)
 	{
 		displayPrintCentered((WAYPOINT_ARROW_CY - FONT_SIZE_3_HEIGHT), "No waypoint", FONT_SIZE_3);
-		displayPrintCentered((WAYPOINT_ARROW_CY + 4), "GREEN: mark here", FONT_SIZE_1);
+		if (waypointCanMarkHere(source))
+		{
+			displayPrintCentered((WAYPOINT_ARROW_CY + 4),
+					(source == UI_POSITION_MANUAL) ? "GREEN: mark saved pos" : "GREEN: mark here", FONT_SIZE_1);
+		}
 		displayPrintCentered((WAYPOINT_ARROW_CY + 14), "#: enter lat/lon", FONT_SIZE_1);
 		displayPrintCentered((WAYPOINT_ARROW_CY + 24), "*: saved list", FONT_SIZE_1);
 		return true;
@@ -2421,17 +2445,16 @@ static bool displayWaypoint(bool isFirstRun, bool forceRedraw)
 	displayDrawCircle(WAYPOINT_ARROW_CX, WAYPOINT_ARROW_CY, WAYPOINT_ARROW_R, true);
 	displayThemeResetToDefault();
 
-	if (waypointPositionIsValid() == false)
+	if (source == UI_POSITION_NONE)
 	{
-		displayPrintAt(WAYPOINT_TEXT_X, (WAYPOINT_ARROW_CY - 4), "No fix", FONT_SIZE_3);
+		displayPrintAt(WAYPOINT_TEXT_X, (WAYPOINT_ARROW_CY - 4), "No position", FONT_SIZE_1_BOLD);
 		return true;
 	}
 
-	double lat = gpsData.LatitudeHiRes;
-	double lon = gpsData.LongitudeHiRes;
 	int meters = (int)distanceBetweenTwoCoords(lat, lon, waypointLat, waypointLon, false);
 	double bearing = courseTo(lat, lon, waypointLat, waypointLon);
-	bool moving = (((gpsData.Status & (GPS_STATUS_HAS_COURSE | GPS_STATUS_HAS_SPEED)) == (GPS_STATUS_HAS_COURSE | GPS_STATUS_HAS_SPEED)) &&
+	bool moving = ((source == UI_POSITION_GPS) &&
+			((gpsData.Status & (GPS_STATUS_HAS_COURSE | GPS_STATUS_HAS_SPEED)) == (GPS_STATUS_HAS_COURSE | GPS_STATUS_HAS_SPEED)) &&
 			(gpsData.SpeedInHundredthKn >= GPS_SPEED_THRESHOLD_MIN));
 	double arrow = bearing;
 

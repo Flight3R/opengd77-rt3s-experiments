@@ -234,18 +234,29 @@ void UART0_RX_TX_IRQHandler (void)
 }
 #endif
 
-// Converts the GPS data from the format DDDmm.mmmm into our custom format Int<<23 + frac*1000
-static uint32_t gpsLatLongConvert(const char *input, double *dValue)
+// Converts an NMEA coordinate (DDDmm.mmmm) into decimal degrees and the settings format.
+static bool gpsLatLongConvert(const char *input, uint32_t maxDegrees, uint32_t *fixedValue, double *dValue)
 {
-	double value = strtod(input, NULL);
-	double degrees = (int32_t)(value * 1E-2); // get degrees
+	char *end;
+	double value = strtod(input, &end);
 
-	value -= (degrees * 1E2);
-	degrees += (value / 60.0);
+	if ((end == input) || (*end != '\0') || ((value >= 0.0 && value <= maxDegrees * 100.0) == false))
+	{
+		return false;
+	}
 
-	*dValue = degrees;
+	uint32_t degrees = (uint32_t)(value / 100.0);
+	double minutes = value - degrees * 100.0;
+	if (minutes >= 60.0)
+	{
+		return false;
+	}
 
-	return ((((uint32_t)degrees) << 23) + ((uint32_t)(round(((degrees - (uint32_t)degrees) * 1E5)))));
+	*dValue = degrees + (minutes / 60.0);
+	uint32_t scaled = (uint32_t)round(*dValue * LOCATION_DECIMAL_PART_MULIPLIER_FIXED_32);
+	*fixedValue = ((scaled / LOCATION_DECIMAL_PART_MULIPLIER_FIXED_32) << 23) |
+			(scaled % LOCATION_DECIMAL_PART_MULIPLIER_FIXED_32);
+	return true;
 }
 
 static time_t_custom gpsTimeConvert(const char *time, const char *date)
@@ -952,9 +963,19 @@ void gpsTick(void)
 					gpsData.Status |= (GPS_STATUS_TIME_UPDATED | GPS_STATUS_HAS_TIME);
 				}
 
-				// Have a fix
-				//
-				if (statusLetter[0] == 'A')
+				getParam(gpsLine, param[1], 4, 20); // latitude (ddmm.mmmm)
+				getParam(gpsLine, param[2], 5, 20); // N/S
+				getParam(gpsLine, param[3], 6, 20); // longitude (dddmm.mmmm)
+				getParam(gpsLine, param[4], 7, 20); // E/W
+
+				uint32_t fixedLat, fixedLon;
+				double lat, lon;
+
+				if ((statusLetter[0] == 'A') &&
+						((param[2][0] == 'N') || (param[2][0] == 'S')) &&
+						((param[4][0] == 'E') || (param[4][0] == 'W')) &&
+						gpsLatLongConvert(param[1], 90U, &fixedLat, &lat) &&
+						gpsLatLongConvert(param[3], 180U, &fixedLon, &lon))
 				{
 					gpsFixGraceCount = GPS_FIX_GRACE_MAX;
 
@@ -991,12 +1012,8 @@ void gpsTick(void)
 					return;
 				}
 
-				getParam(gpsLine, param[1] , 4, 20);			//get parameter 4 which is Latitude a ddmm.mmmm
-				getParam(gpsLine, param[2] , 5, 20);			//get parameter 5 which is N/S
-				getParam(gpsLine, param[3] , 6, 20);			//get parameter 6 which is Longitude a dddmm.mmmm
-				getParam(gpsLine, param[4] , 7, 20);			//get parameter 7 which is E/W
-
-				gpsData.Latitude = gpsLatLongConvert(param[1], &gpsData.LatitudeHiRes);
+				gpsData.Latitude = fixedLat;
+				gpsData.LatitudeHiRes = lat;
 
 				if (param[2][0] == 'S')
 				{
@@ -1004,7 +1021,8 @@ void gpsTick(void)
 					gpsData.LatitudeHiRes = -gpsData.LatitudeHiRes;
 				}
 
-				gpsData.Longitude = gpsLatLongConvert(param[3], &gpsData.LongitudeHiRes);
+				gpsData.Longitude = fixedLon;
+				gpsData.LongitudeHiRes = lon;
 
 				if (param[4][0] == 'W')
 				{
@@ -1034,7 +1052,7 @@ void gpsTick(void)
 				if (strchr(line, '.') != NULL) // There is a value
 				{
 					uint16_t v = (uint16_t)((strtod(line, NULL)) * 1E2);
-					if (v != gpsData.SpeedInHundredthKn)
+					if (((gpsData.Status & GPS_STATUS_HAS_SPEED) == 0) || (v != gpsData.SpeedInHundredthKn))
 					{
 						gpsData.SpeedInHundredthKn = v;
 						gpsData.Status |= (GPS_STATUS_SPEED_UPDATED | GPS_STATUS_HAS_SPEED);
@@ -1051,7 +1069,7 @@ void gpsTick(void)
 				if (strchr(line, '.') != NULL) // There is a value
 				{
 					uint16_t v = (uint16_t)((strtod(line, NULL)) * 1E2);
-					if (v != gpsData.CourseInHundredthDeg)
+					if (((gpsData.Status & GPS_STATUS_HAS_COURSE) == 0) || (v != gpsData.CourseInHundredthDeg))
 					{
 						gpsData.CourseInHundredthDeg = v;
 						gpsData.Status |= (GPS_STATUS_COURSE_UPDATED | GPS_STATUS_HAS_COURSE);

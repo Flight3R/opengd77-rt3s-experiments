@@ -276,6 +276,14 @@ void showErrorMessage(const char *message);
 const char *getPowerLevel(uint8_t level);
 const char *getPowerLevelUnit(uint8_t level);
 
+typedef enum
+{
+	UI_POSITION_NONE,
+	UI_POSITION_GPS,
+	UI_POSITION_MANUAL
+} uiPositionSource_t;
+
+uiPositionSource_t uiGetOwnPosition(double *lat, double *lon);
 uint8_t *coordsToMaidenhead(uint8_t *maidenheadBuffer, double longitude, double latitude);
 void buildLocationAndMaidenheadStrings(char *locationBufferOrNull, char *maidenheadBufferOrNull, bool locIsValid);
 double latLonFixed32ToDouble(uint32_t fixedVal);

@@ -30,36 +30,6 @@
 #define REFRESH_MS   1000U
 #define FOOTER_H     11
 
-typedef enum
-{
-	SRC_NONE = 0,
-	SRC_GPS,
-	SRC_MANUAL
-} posSource_t;
-
-static posSource_t getPosition(double *lat, double *lon)
-{
-#if defined(HAS_GPS)
-	if ((SETTINGS_GPS_MODE_GET(nonVolatileSettings) >= GPS_MODE_ON) &&
-			((gpsData.Status & (GPS_STATUS_HAS_FIX | GPS_STATUS_HAS_POSITION)) == (GPS_STATUS_HAS_FIX | GPS_STATUS_HAS_POSITION)))
-	{
-		*lat = gpsData.LatitudeHiRes;
-		*lon = gpsData.LongitudeHiRes;
-		return SRC_GPS;
-	}
-#endif
-	if (settingsLocationIsValid())
-	{
-		*lat = settingsLocationGetLatitude();
-		*lon = settingsLocationGetLongitude();
-		if ((fabs(*lat) <= 90.0) && (fabs(*lon) <= 180.0))
-		{
-			return SRC_MANUAL;
-		}
-	}
-	return SRC_NONE;
-}
-
 static void text(int16_t x, int16_t y, const char *s, ucFont_t font, themeItem_t fg, bool rightAligned)
 {
 	displayThemeApply(fg, THEME_ITEM_BG);
@@ -151,7 +121,7 @@ static void updateScreenEmcom(void)
 {
 	char buf[SCREEN_LINE_BUFFER_SIZE + 12];
 	double lat = 0.0, lon = 0.0;
-	posSource_t src = getPosition(&lat, &lon);
+	uiPositionSource_t src = uiGetOwnPosition(&lat, &lon);
 	bool large = emcomUiLarge();
 	int16_t y = EMCOM_UI_BODY_Y;
 	char loc[12] = { 0 };
@@ -171,12 +141,12 @@ static void updateScreenEmcom(void)
 	// status strip: source, fix, HDOP / altitude
 	emcomUiStrip();
 	{
-		const char *word = ((src == SRC_GPS) ? "GPS" : ((src == SRC_MANUAL) ? "MANUAL" : "NO POS"));
-		themeItem_t c = ((src == SRC_GPS) ? THEME_ITEM_FG_RSSI_BAR : ((src == SRC_MANUAL) ? THEME_ITEM_FG_RSSI_BAR_S9P : THEME_ITEM_FG_TX_COUNTER));
+		const char *word = ((src == UI_POSITION_GPS) ? "GPS" : ((src == UI_POSITION_MANUAL) ? "MANUAL" : "NO POS"));
+		themeItem_t c = ((src == UI_POSITION_GPS) ? THEME_ITEM_FG_RSSI_BAR : ((src == UI_POSITION_MANUAL) ? THEME_ITEM_FG_RSSI_BAR_S9P : THEME_ITEM_FG_TX_COUNTER));
 		int16_t x = (int16_t)(2 + emcomUiChip(2, (EMCOM_UI_STRIP_Y + 2), word, c, EMCOM_CHIP_SOLID, false) + 4);
 
 #if defined(HAS_GPS)
-		if (src == SRC_GPS)
+		if (src == UI_POSITION_GPS)
 		{
 			snprintf(buf, sizeof(buf), "%s SAT %u", ((gpsData.Status & GPS_STATUS_3D_FIX) ? "3D" : "2D"), (unsigned)(gpsData.SatsInViewGP + gpsData.SatsInViewBD));
 			emcomUiText(x, (EMCOM_UI_STRIP_Y + 2), buf, FONT_SIZE_1, THEME_ITEM_FG_HEADER_TEXT, false);
@@ -190,11 +160,11 @@ static void updateScreenEmcom(void)
 		else
 #endif
 		{
-			emcomUiText(x, (EMCOM_UI_STRIP_Y + 2), ((src == SRC_MANUAL) ? "from the settings" : "no GPS fix"), FONT_SIZE_1, THEME_ITEM_FG_DECORATION, false);
+			emcomUiText(x, (EMCOM_UI_STRIP_Y + 2), ((src == UI_POSITION_MANUAL) ? "from the settings" : "no GPS fix"), FONT_SIZE_1, THEME_ITEM_FG_DECORATION, false);
 		}
 	}
 
-	if (src == SRC_NONE)
+	if (src == UI_POSITION_NONE)
 	{
 		emcomUiText(4, (y + 10), "No position", FONT_SIZE_3, THEME_ITEM_FG_DEFAULT, false);
 		emcomUiText(4, (y + 32), "Turn the GPS on, or set", FONT_SIZE_1, THEME_ITEM_FG_DECORATION, false);
@@ -241,7 +211,7 @@ static void updateScreenEmcom(void)
 			emcomUiText(86, (y + 72), "N", FONT_SIZE_1, THEME_ITEM_FG_DECORATION, false);
 		}
 #if defined(HAS_GPS)
-		if ((src == SRC_GPS) && (gpsData.Status & GPS_STATUS_HAS_HEIGHT))
+		if ((src == UI_POSITION_GPS) && (gpsData.Status & GPS_STATUS_HAS_HEIGHT))
 		{
 			snprintf(buf, sizeof(buf), "%dm", (int)gpsData.HeightInM);
 			emcomUiText((DISPLAY_SIZE_X - 2), (y + 22), buf, FONT_SIZE_1, THEME_ITEM_FG_DEFAULT, true);
@@ -286,7 +256,7 @@ static void updateScreenEmcom(void)
 		y += 10;
 		emcomUiKeyValue(2, y, "LOC", loc, THEME_ITEM_FG_RX_FREQ);
 #if defined(HAS_GPS)
-		if ((src == SRC_GPS) && (gpsData.Status & GPS_STATUS_HAS_HEIGHT))
+		if ((src == UI_POSITION_GPS) && (gpsData.Status & GPS_STATUS_HAS_HEIGHT))
 		{
 			snprintf(buf, sizeof(buf), "%dm", (int)gpsData.HeightInM);
 			int16_t w = emcomUiText((DISPLAY_SIZE_X - 2), y, buf, FONT_SIZE_1, THEME_ITEM_FG_DEFAULT, true);
@@ -320,7 +290,7 @@ static void updateScreen(void)
 {
 	char buf[SCREEN_LINE_BUFFER_SIZE + 12];
 	double lat = 0.0, lon = 0.0;
-	posSource_t src = getPosition(&lat, &lon);
+	uiPositionSource_t src = uiGetOwnPosition(&lat, &lon);
 	int16_t y;
 
 #if defined(HAS_EMCOM_UI)
@@ -334,16 +304,16 @@ static void updateScreen(void)
 	displayClearBuf();
 	menuDisplayTitle("POSITION");
 
-	if (src == SRC_GPS)
+	if (src == UI_POSITION_GPS)
 	{
 		chip((DISPLAY_SIZE_X - 2), 2, "GPS", THEME_ITEM_FG_RSSI_BAR);
 	}
-	else if (src == SRC_MANUAL)
+	else if (src == UI_POSITION_MANUAL)
 	{
 		chip((DISPLAY_SIZE_X - 2), 2, "MANUAL", THEME_ITEM_FG_RSSI_BAR_S9P);
 	}
 
-	if (src == SRC_NONE)
+	if (src == UI_POSITION_NONE)
 	{
 		text(4, 30, "No position", FONT_SIZE_3, THEME_ITEM_FG_DEFAULT, false);
 		text(4, 52, "Turn the GPS on, or set", FONT_SIZE_1, THEME_ITEM_FG_DECORATION, false);
@@ -394,7 +364,7 @@ static void updateScreen(void)
 		text(2, y, buf, FONT_SIZE_1, THEME_ITEM_FG_RX_FREQ, false);
 
 #if defined(HAS_GPS)
-		if ((src == SRC_GPS) && (gpsData.Status & GPS_STATUS_HAS_HEIGHT))
+		if ((src == UI_POSITION_GPS) && (gpsData.Status & GPS_STATUS_HAS_HEIGHT))
 		{
 			snprintf(buf, sizeof(buf), "ALT %dm", (int)gpsData.HeightInM);
 			text((DISPLAY_SIZE_X - 2), y, buf, FONT_SIZE_1, THEME_ITEM_FG_DEFAULT, true);
@@ -409,7 +379,7 @@ static void updateScreen(void)
 
 		// Fix quality
 #if defined(HAS_GPS)
-		if (src == SRC_GPS)
+		if (src == UI_POSITION_GPS)
 		{
 			char hdop[8] = "-";
 
@@ -504,7 +474,7 @@ menuStatus_t menuPosition(uiEvent_t *ev, bool isFirstRun)
 			{
 				double lat, lon;
 
-				if (getPosition(&lat, &lon) != SRC_NONE)
+				if (uiGetOwnPosition(&lat, &lon) != UI_POSITION_NONE)
 				{
 #if defined(HAS_GPS)
 					gpsWaypointSet(lat, lon);
