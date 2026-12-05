@@ -139,14 +139,16 @@ Podczas nadawania i gdy odtwarzany jest komunikat głosowy, pisk jest wstrzymany
 
 1. Wejdź w **Menu → GPS**.
 2. Strzałkami **▲/▼** przejdź na **przedostatnią stronę**, czyli stronę waypointu.
-3. Przy fixie GPS naciśnij **GREEN**. Pojawi się komunikat „Waypoint set”, a radio zapamięta bieżącą pozycję.
+3. Gdy GPS złapie fixa, naciśnij **GREEN**, aby zapisać bieżącą pozycję jako waypoint. Pojawi się komunikat „Waypoint set”. Gdy odbiornik jest wyłączony lub radio go nie wykrywa, **GREEN** pozwala oznaczyć zapisaną pozycję i wyświetla „Waypoint set (MANUAL)”.
 4. Strona pokazuje:
    * odległość do punktu (m lub km);
    * azymut z kierunkiem świata, np. `045 NE`;
    * strzałkę do punktu:
      * w ruchu, z napisem **Ahead=up**: „do góry” oznacza kierunek, w którym idziesz lub jedziesz;
-     * w miejscu, z napisem **North=up**: „do góry” oznacza północ;
+     * w miejscu lub w trybie **MANUAL**, z napisem **North=up**: „do góry” oznacza północ;
      * w promieniu 5 m od punktu strzałka zmienia się w kropkę.
+
+Bez fixa odległość i azymut są liczone od pozycji zapisanej w **Radio Info → Location**. Radio oznacza to źródło dopiskiem **MANUAL**. Zapisana pozycja może pochodzić z ostatniego fixa GPS.
 
 ### Wpisanie współrzędnych z klawiatury
 

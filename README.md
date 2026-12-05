@@ -519,11 +519,16 @@ view**: `GPS 8/10` in the strip = 8 heard of 10 in view.
 
 ### Waypoint page — *GPS menu, second-to-last page*
 
-* Press **GREEN** to mark the current position (needs a GPS fix). The waypoint
-  is kept in RAM until power-off.
+* Without a GPS fix (searching, GPS off or not detected) the page uses the
+  coordinates from **Radio Info → Location** and shows `MANUAL`.
+* With GPS enabled, press **GREEN** after it gets a fix to mark the current
+  position. With the receiver off or undetected, **GREEN** marks the
+  coordinates from **Radio Info → Location** and shows `Waypoint set (MANUAL)`.
+  Radio Info can contain the last position saved by GPS. The waypoint is kept
+  in RAM until power-off.
 * The page shows the distance and bearing back to the waypoint, plus an arrow:
   * when moving, the arrow is relative to your direction of travel (ahead = up);
-  * when standing still, it is north-up.
+  * when standing still or using the coordinates from Radio Info, it is north-up.
 * Within 5 m of the waypoint the arrow turns into a dot.
 * **`#`** opens a keypad editor for the waypoint, for example to enter a
   radiosonde landing prediction from SondeHub:

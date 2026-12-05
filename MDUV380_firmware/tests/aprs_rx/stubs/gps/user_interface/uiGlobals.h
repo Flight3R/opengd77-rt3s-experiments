@@ -24,6 +24,7 @@ extern settingsStruct_t nonVolatileSettings;
 #define SETTINGS_GPS_MODE_SET(x, m)     (((x).gpsModeAndBaudsIndex & 0xF0) | ((m) & 0x0F))
 #define SETTINGS_GPS_BAUDRATE_SET(x, b) ((((b) & 0x0F) << 4) | ((x).gpsModeAndBaudsIndex & 0x0F))
 #define settingsSet(S, V)               do { (S) = (V); } while (0)
+#define LOCATION_DECIMAL_PART_MULIPLIER_FIXED_32 100000 // as in functions/settings.h
 
 enum { UI_CHANNEL_MODE, UI_TX_SCREEN, MENU_SATELLITE, MENU_GENERAL };
 #define MENU_GENERAL_OPTIONS_GPS_ENTRY_NUMBER 0

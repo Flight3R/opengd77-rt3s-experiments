@@ -45,9 +45,7 @@
 #endif
 
 #if defined(HAS_GPS)
-#if defined(PLATFORM_MD380) || defined(PLATFORM_MDUV380) || defined(PLATFORM_RT84_DM1701) || defined(PLATFORM_MD2017)
 #include "interfaces/gps.h"
-#endif
 #endif
 
 #if !defined(SQUARE)
@@ -445,6 +443,30 @@ static void buildMaidenHead(char *maidenheadBuffer, uint32_t intPartLat, uint32_
 	}
 
 	coordsToMaidenhead((uint8_t *)maidenheadBuffer, latitude, longitude);
+}
+
+uiPositionSource_t uiGetOwnPosition(double *lat, double *lon)
+{
+#if defined(HAS_GPS)
+	if ((SETTINGS_GPS_MODE_GET(nonVolatileSettings) > GPS_MODE_OFF) &&
+			((gpsData.Status & (GPS_STATUS_HAS_FIX | GPS_STATUS_HAS_POSITION)) == (GPS_STATUS_HAS_FIX | GPS_STATUS_HAS_POSITION)) &&
+			(fabs(gpsData.LatitudeHiRes) <= 90.0) && (fabs(gpsData.LongitudeHiRes) <= 180.0))
+	{
+		*lat = gpsData.LatitudeHiRes;
+		*lon = gpsData.LongitudeHiRes;
+		return UI_POSITION_GPS;
+	}
+#endif
+	if (settingsLocationIsValid())
+	{
+		*lat = settingsLocationGetLatitude();
+		*lon = settingsLocationGetLongitude();
+		if ((fabs(*lat) <= 90.0) && (fabs(*lon) <= 180.0))
+		{
+			return UI_POSITION_MANUAL;
+		}
+	}
+	return UI_POSITION_NONE;
 }
 
 void buildLocationAndMaidenheadStrings(char *locationBufferOrNull, char *maidenheadBufferOrNull, bool locIsValid)
