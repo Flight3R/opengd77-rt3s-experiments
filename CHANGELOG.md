@@ -7,7 +7,9 @@ marked *(untested)* build and pass host tests but still need on-air checking.
 
 ## Unreleased
 
-* **Global squelch.** *Options → Radio → Global SQL* `On` gives FM channels and VFOs one squelch level that survives channel changes and power off. Use the usual squelch controls on the channel and VFO screens (`UP` / `DOWN` on the RT3S / MD-UV380, `◄` / `►` on the RT84 / DM-1701). Turning it on starts at the squelch level of the current channel or VFO, or at the band default if that setting is `0` (`Master`). `Off` (the default) uses the squelch setting of each channel or VFO. DMR uses its band thresholds *(untested on the radio)*.
+`.gla` language packs changed (new string `.squelch_global`, language version 9: older packs are not loaded): flash the ones built from this version. Quickkeys saved for the *Options → Radio* entries below the band squelch ones (PTT toggle, private calls, user power, DMR CRC, 10 W) now open the entry above the one they were saved for: save them again.
+
+* **Global squelch.** *Options → Radio → Global SQL* (under the band squelch entries; `Wspólny SQL` in the Polish pack) `On` gives FM channels and VFOs one squelch level that survives channel changes and power off. Use the usual squelch controls on the channel and VFO screens (`UP` / `DOWN` on the RT3S / MD-UV380, `◄` / `►` on the RT84 / DM-1701). Turning it on starts at the squelch level of the current channel or VFO, or at the band default if that setting is `0` (`Master`). `Off` (the default) uses the squelch setting of each channel or VFO. DMR uses its band thresholds *(untested on the radio)*.
 
 ## R20260131-SP7TQ.9 — 2026-12-03
 

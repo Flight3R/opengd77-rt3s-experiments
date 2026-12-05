@@ -339,6 +339,7 @@ const stringsTable_t danishLanguage =
 .aprs_comment			= "Comment", // MaxLen: 16 (with ':' + text) - APRS options: beacon comment
 .aprs_replies			= "Replies", // MaxLen: 16 (with ':' + 2 digits) - APRS options: canned message texts
 .aprs_global			= "Global", // MaxLen: 16
+.squelch_global			= "Global SQL", // MaxLen: 16 (with ':' + .on or .off) - Options > Radio: one FM squelch for every channel and VFO
 };
 /********************************************************************
  *
