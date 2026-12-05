@@ -49,12 +49,12 @@ enum
 	RADIO_OPTIONS_MENU_SCAN_STEP_TIME,
 	RADIO_OPTIONS_MENU_SCAN_MODE,
 	RADIO_OPTIONS_MENU_SCAN_ON_BOOT,
+	RADIO_OPTIONS_MENU_GLOBAL_SQUELCH,
 	RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_VHF,
 #if ! (defined(PLATFORM_MD9600) || defined(PLATFORM_MD380))
 	RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_220MHz,
 #endif
 	RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_UHF,
-	RADIO_OPTIONS_MENU_GLOBAL_SQUELCH, // Fork: one FM squelch for every channel and VFO
 	RADIO_OPTIONS_MENU_PTT_TOGGLE,
 	RADIO_OPTIONS_MENU_PRIVATE_CALLS,
 	RADIO_OPTIONS_MENU_USER_POWER,
@@ -189,6 +189,10 @@ static void updateScreen(bool isFirstRun)
 					leftSide = currentLanguage->scan_on_boot;
 					rightSideConst = (settingsIsOptionBitSet(BIT_SCAN_ON_BOOT_ENABLED) ? currentLanguage->on : currentLanguage->off);
 					break;
+				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
+					leftSide = currentLanguage->squelch_global;
+					rightSideConst = ((nonVolatileSettings.globalSquelch != 0U) ? currentLanguage->on : currentLanguage->off);
+					break;
 				case RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_VHF:
 					leftSide = currentLanguage->squelch_VHF;
 					snprintf(rightSideVar, SCREEN_LINE_BUFFER_SIZE, "%d%%", (nonVolatileSettings.squelchDefaults[RADIO_BAND_VHF] - 1) * 5);// 5% steps
@@ -202,10 +206,6 @@ static void updateScreen(bool isFirstRun)
 				case RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_UHF:
 					leftSide = currentLanguage->squelch_UHF;
 					snprintf(rightSideVar, SCREEN_LINE_BUFFER_SIZE, "%d%%", (nonVolatileSettings.squelchDefaults[RADIO_BAND_UHF] - 1) * 5);// 5% steps
-					break;
-				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
-					leftSide = currentLanguage->squelch_global;
-					rightSideConst = ((nonVolatileSettings.globalSquelch != 0U) ? currentLanguage->on : currentLanguage->off);
 					break;
 				case RADIO_OPTIONS_MENU_PTT_TOGGLE:
 					leftSide = currentLanguage->ptt_toggle;
@@ -433,6 +433,13 @@ static void handleEvent(uiEvent_t *ev)
 						settingsSetOptionBit(BIT_SCAN_ON_BOOT_ENABLED, true);
 					}
 					break;
+				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
+					if (nonVolatileSettings.globalSquelch == 0U)
+					{
+						// Starts from the squelch heard now (the channel's, or the band default)
+						settingsSet(nonVolatileSettings.globalSquelch, trxGetAnalogSquelchLevel(currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND]));
+					}
+					break;
 				case RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_VHF:
 					if (nonVolatileSettings.squelchDefaults[RADIO_BAND_VHF] < CODEPLUG_MAX_VARIABLE_SQUELCH)
 					{
@@ -451,13 +458,6 @@ static void handleEvent(uiEvent_t *ev)
 					if (nonVolatileSettings.squelchDefaults[RADIO_BAND_UHF] < CODEPLUG_MAX_VARIABLE_SQUELCH)
 					{
 						settingsIncrement(nonVolatileSettings.squelchDefaults[RADIO_BAND_UHF], 1);
-					}
-					break;
-				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
-					if (nonVolatileSettings.globalSquelch == 0U)
-					{
-						// Starts from the squelch heard now (the channel's, or the band default)
-						settingsSet(nonVolatileSettings.globalSquelch, trxGetAnalogSquelchLevel(currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND]));
 					}
 					break;
 				case RADIO_OPTIONS_MENU_PTT_TOGGLE:
@@ -553,6 +553,12 @@ static void handleEvent(uiEvent_t *ev)
 						settingsSetOptionBit(BIT_SCAN_ON_BOOT_ENABLED, false);
 					}
 					break;
+				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
+					if (nonVolatileSettings.globalSquelch != 0U)
+					{
+						settingsSet(nonVolatileSettings.globalSquelch, (uint8_t)0U);
+					}
+					break;
 				case RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_VHF:
 					if (nonVolatileSettings.squelchDefaults[RADIO_BAND_VHF] > 1)
 					{
@@ -571,12 +577,6 @@ static void handleEvent(uiEvent_t *ev)
 					if (nonVolatileSettings.squelchDefaults[RADIO_BAND_UHF] > 1)
 					{
 						settingsDecrement(nonVolatileSettings.squelchDefaults[RADIO_BAND_UHF], 1);
-					}
-					break;
-				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
-					if (nonVolatileSettings.globalSquelch != 0U)
-					{
-						settingsSet(nonVolatileSettings.globalSquelch, (uint8_t)0U);
 					}
 					break;
 				case RADIO_OPTIONS_MENU_PTT_TOGGLE:
