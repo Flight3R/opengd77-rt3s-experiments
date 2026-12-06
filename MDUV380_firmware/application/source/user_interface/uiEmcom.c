@@ -844,15 +844,12 @@ void emcomRenderStatusBar(bool forceBatteryDisplay)
 		}
 		else
 		{
-			// unlit bars keep their height in a dim colour: a row of dots read as "no data"
-			uint32_t unlit = (pal->cues ? pal->line : pal->mut);
-
-			for (int b = 0; b < 4; b++)
+			for (int b = 0; b < vol; b++)
 			{
 				int16_t h = (int16_t)(2 * (b + 1));
 				int16_t bx = (int16_t)((r - 8) + (b * 2));
 
-				fill(bx, (9 - h), 1, h, ((b < vol) ? fg : unlit));
+				fill(bx, (9 - h), 1, h, fg);
 			}
 		}
 		r -= 12;

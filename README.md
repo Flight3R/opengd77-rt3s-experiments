@@ -679,8 +679,7 @@ APRS beacons and message replies.
 ### Volume indicator
 
 The header of the VFO / channel screens shows the volume knob position as
-4 bars left of the GPS label (`x` when muted; on the EMCOM screen the unlit
-bars are drawn dim at full height). The pop-up bar shown while
+up to 4 bars left of the GPS label (`x` when muted). The pop-up bar shown while
 turning the knob is the upstream *Options → Display → Visual volume*
 option.
 

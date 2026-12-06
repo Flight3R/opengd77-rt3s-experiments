@@ -2256,7 +2256,7 @@ void uiUtilityRenderHeader(bool isVFODualWatchScanning, bool isVFOSweepScanning,
 	bool apoEnabled = (nonVolatileSettings.apo > 0);
 
 #if defined(HAS_SOFT_VOLUME) && (defined(HAS_COLOURS) || defined(PLATFORM_MD9600))
-	// Fork: volume knob position, 4 bars left of the GPS label ('x' when muted)
+	// Fork: volume knob position, up to 4 bars left of the GPS label ('x' when muted)
 	if (isVFOSweepScanning == false)
 	{
 		int16_t volX = (DISPLAY_SIZE_X - (50 + (displayTime ? 2 : 0))) - 9;
@@ -2270,19 +2270,12 @@ void uiUtilityRenderHeader(bool isVFODualWatchScanning, bool isVFOSweepScanning,
 		}
 		else
 		{
-			for (int b = 0; b < 4; b++)
+			for (int b = 0; b < level; b++)
 			{
 				int16_t h = (2 * (b + 1));
 				int16_t x = (volX + (b * 2));
 
-				if (b < level)
-				{
-					displayDrawFastVLine(x, ((DISPLAY_Y_POS_HEADER + 8) - h), h, true);
-				}
-				else
-				{
-					displaySetPixel(x, (DISPLAY_Y_POS_HEADER + 7), true); // unlit bar: a dot
-				}
+				displayDrawFastVLine(x, ((DISPLAY_Y_POS_HEADER + 8) - h), h, true);
 			}
 		}
 	}
