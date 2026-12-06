@@ -822,7 +822,7 @@ void emcomRenderStatusBar(bool forceBatteryDisplay)
 			int mvolts;
 
 			getBatteryVoltage(&volts, &mvolts);
-			snprintf(buf, sizeof(buf), "%2d.%1dV", volts, mvolts);
+			snprintf(buf, sizeof(buf), "%d.%1dV", volts, mvolts);
 			r -= text(r, 2, buf, FONT_SIZE_1, battCol, true) + 4;
 		}
 		else

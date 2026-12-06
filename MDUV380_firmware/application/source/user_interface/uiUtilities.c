@@ -2308,13 +2308,18 @@ void uiUtilityRenderHeader(bool isVFODualWatchScanning, bool isVFOSweepScanning,
 		{
 			int16_t xV = (DISPLAY_SIZE_X - ((4 * 6) + 3));
 
+#if defined(HAS_SOFT_VOLUME)
+			snprintf(buffer, SCREEN_LINE_BUFFER_SIZE, "%d", volts);
+#else
 			snprintf(buffer, SCREEN_LINE_BUFFER_SIZE, "%2d", volts);
+#endif
+			int16_t decimalX = xV + (strlen(buffer) * 6);
 			displayPrintCore(xV, DISPLAY_Y_POS_HEADER, buffer, (apoEnabled ? FONT_SIZE_1_BOLD : FONT_SIZE_1), TEXT_ALIGN_LEFT, ((batteryIsLow ? scanBlinkPhase : false)));
 
-			displayDrawRect(xV + (6 * 2), DISPLAY_Y_POS_HEADER + 5, 2, 2, ((batteryIsLow ? !scanBlinkPhase : true)));
+			displayDrawRect(decimalX, DISPLAY_Y_POS_HEADER + 5, 2, 2, ((batteryIsLow ? !scanBlinkPhase : true)));
 
 			snprintf(buffer, SCREEN_LINE_BUFFER_SIZE, "%1dV", mvolts);
-			displayPrintCore(xV + (6 * 2) + 3, DISPLAY_Y_POS_HEADER, buffer, (apoEnabled ? FONT_SIZE_1_BOLD : FONT_SIZE_1), TEXT_ALIGN_LEFT, ((batteryIsLow ? scanBlinkPhase : false)));
+			displayPrintCore(decimalX + 3, DISPLAY_Y_POS_HEADER, buffer, (apoEnabled ? FONT_SIZE_1_BOLD : FONT_SIZE_1), TEXT_ALIGN_LEFT, ((batteryIsLow ? scanBlinkPhase : false)));
 		}
 		else
 		{
