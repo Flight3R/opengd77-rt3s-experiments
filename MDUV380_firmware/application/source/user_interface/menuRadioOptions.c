@@ -436,8 +436,7 @@ static void handleEvent(uiEvent_t *ev)
 				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
 					if (nonVolatileSettings.globalSquelch == 0U)
 					{
-						// Starts from the squelch heard now (the channel's, or the band default)
-						settingsSet(nonVolatileSettings.globalSquelch, trxGetAnalogSquelchLevel(currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND]));
+						settingsSet(nonVolatileSettings.globalSquelch, trxGetSquelchLevel(currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND], trxGetMode()));
 					}
 					break;
 				case RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_VHF:

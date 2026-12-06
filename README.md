@@ -698,19 +698,20 @@ the volume).
 
 ### Global squelch — *Options → Radio → Global SQL*
 
-The entry is under the band squelch entries (`Wspólny SQL` with the Polish
-language pack). In FM, *Global SQL* `On` gives all channels, VFOs and
-satellite reception one squelch level that survives channel changes and
-power off. Turning it on starts at the squelch level of the current channel
-or VFO. If that setting is `0` (`Master`), it starts at the band default
-from *Options → Radio → Squelch*. `Off` (the default) uses the squelch
-setting of each channel or VFO.
+The entry is above the band squelch entries (`Wspólny SQL` with the Polish
+language pack). With *Global SQL* `On`, FM reception and DMR carrier detection
+share one squelch level across channels, VFOs and power cycles. Turning it on
+copies the current level. In FM that is the channel or VFO setting, or the
+band default when set to `Master`. In DMR it is the band default. When
+*Global SQL* is `Off` (the default), each mode uses those settings again.
 
-On the channel and VFO screens, adjust squelch with `UP` / `DOWN` on the
+In FM, on the channel and VFO screens, adjust squelch with `UP` / `DOWN` on the
 RT3S / MD-UV380 or `◄` / `►` on the RT84 / DM-1701. For satellite
 reception, use `◄` / `►` (the channel knob on the RT3S / MD-UV380).
-The RSSI screen uses `UP` / `DOWN`. DMR uses its band thresholds,
-and monitor mode (holding `SK2`) opens the squelch.
+The RSSI screen uses `UP` / `DOWN` in FM. Each adjustment of the global level
+also overwrites all saved band defaults, including 220 MHz on radios that
+offer it. Those defaults carry over when *Global SQL* is turned off. Monitor
+mode (holding `SK2`) opens the FM squelch.
 
 ### GPS log to GPX
 
