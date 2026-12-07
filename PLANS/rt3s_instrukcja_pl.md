@@ -282,6 +282,8 @@ W FM na ekranach kanału, VFO i RSSI użyj `UP` / `DOWN`. Podczas odbioru sateli
 
 Każda zmiana poziomu przy włączonym *Wspólnym SQL* nadpisuje domyślne progi VHF, 220 MHz i UHF w menu *Opcje → Radio*. Wszystkie trzy progi zachowują ustawioną wartość po wyłączeniu *Wspólnego SQL*.
 
+Przy włączonym *Wspólnym SQL* menu pokazuje `N/A` przy progach pasm i blokuje ich edycję. Wyłączenie opcji przywraca wyświetlanie i edycję zapisanych wartości.
+
 ### Ślad GPS do GPX
 
 Radio zapisuje ślad (zdania NMEA) do flasha, gdy w *Opcje → GPS* jest tryb **On+Log** (2 MB, kilka dni jazdy). Na komputerze, z radiem włączonym i podłączonym przez USB:

@@ -710,8 +710,10 @@ RT3S / MD-UV380 or `◄` / `►` on the RT84 / DM-1701. For satellite
 reception, use `◄` / `►` (the channel knob on the RT3S / MD-UV380).
 The RSSI screen uses `UP` / `DOWN` in FM. Each adjustment of the global level
 also overwrites all saved band defaults, including 220 MHz on radios that
-offer it. Those defaults carry over when *Global SQL* is turned off. Monitor
-mode (holding `SK2`) opens the FM squelch.
+offer it. While *Global SQL* is on, the band entries in *Options → Radio* show
+`N/A` and cannot be edited. When it is off, those entries show the saved
+defaults and can be edited again. Monitor mode (holding `SK2`) opens the FM
+squelch.
 
 ### GPS log to GPX
 
