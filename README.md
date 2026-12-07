@@ -679,8 +679,8 @@ APRS beacons and message replies.
 ### Volume indicator
 
 The header of the VFO / channel screens shows the volume knob position as
-up to 4 bars left of the GPS label (`x` when muted). The pop-up bar shown while
-turning the knob is the upstream *Options → Display → Visual volume*
+four bars left of the GPS label (`x` when muted). The pop-up bar shown 
+while turning the knob is the upstream *Options → Display → Visual volume*
 option.
 
 On RT3S / MDUV380, analogue FM also uses the AT1846S's internal audio gain

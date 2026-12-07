@@ -835,21 +835,22 @@ void emcomRenderStatusBar(bool forceBatteryDisplay)
 	if (volumeIndicatorVisible())
 	{
 		int vol = volumeLevel();
+		uint32_t unlit = (((pal->bg == barCol) || (pal->bg == fg)) ? pal->line : pal->bg);
 
 		if (vol < 0)
 		{
-			colour(fg);
-			displayDrawLine((r - 7), 3, (r - 2), 8, false);
-			displayDrawLine((r - 7), 8, (r - 2), 3, false);
+			colour(unlit);
+			displayDrawLine((r - 7), 3, (r - 2), 8, true);
+			displayDrawLine((r - 7), 8, (r - 2), 3, true);
 		}
 		else
 		{
-			for (int b = 0; b < vol; b++)
+			for (int b = 0; b < 4; b++)
 			{
 				int16_t h = (int16_t)(2 * (b + 1));
 				int16_t bx = (int16_t)((r - 8) + (b * 2));
 
-				fill(bx, (9 - h), 1, h, fg);
+				fill(bx, (9 - h), 1, h, ((b < vol) ? fg : unlit));
 			}
 		}
 		r -= 12;
