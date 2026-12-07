@@ -835,19 +835,20 @@ void emcomRenderStatusBar(bool forceBatteryDisplay)
 	if (volumeIndicatorVisible())
 	{
 		int vol = volumeLevel();
-		uint32_t unlit = (((pal->bg == barCol) || (pal->bg == fg)) ? pal->line : pal->bg);
+		uint32_t muteCol = (((pal->bg == barCol) || (pal->bg == fg)) ? pal->line : pal->bg);
 
 		if (vol < 0)
 		{
-			colour(unlit);
+			colour(muteCol);
 			displayDrawLine((r - 7), 3, (r - 2), 8, true);
 			displayDrawLine((r - 7), 8, (r - 2), 3, true);
 		}
 		else
 		{
-			int bars = (colourStateRxHeader ? vol : 4);
+			// Match the inactive APRS marker while receiving.
+			uint32_t unlit = ((st == ST_RX) ? pal->mut : muteCol);
 
-			for (int b = 0; b < bars; b++)
+			for (int b = 0; b < 4; b++)
 			{
 				int16_t h = (int16_t)(2 * (b + 1));
 				int16_t bx = (int16_t)((r - 8) + (b * 2));
