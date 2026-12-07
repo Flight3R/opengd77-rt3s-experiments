@@ -845,7 +845,9 @@ void emcomRenderStatusBar(bool forceBatteryDisplay)
 		}
 		else
 		{
-			for (int b = 0; b < 4; b++)
+			int bars = (colourStateRxHeader ? vol : 4);
+
+			for (int b = 0; b < bars; b++)
 			{
 				int16_t h = (int16_t)(2 * (b + 1));
 				int16_t bx = (int16_t)((r - 8) + (b * 2));
