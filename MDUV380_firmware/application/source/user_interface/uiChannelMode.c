@@ -1993,8 +1993,29 @@ static void selectPrevNextZone(bool nextZone)
 	currentChannelData->rxFreq = 0U; // Flag to the Channel screen that the channel data is now invalid and needs to be reloaded
 }
 
+static bool isSk1RotaryChannelChange(uiEvent_t *ev)
+{
+#if defined(PLATFORM_MD380) || defined(PLATFORM_MDUV380) || defined(PLATFORM_RT84_DM1701) || defined(PLATFORM_MD2017)
+	return (BUTTONCHECK_DOWN(ev, BUTTON_SK1) &&
+			(KEYCHECK_SHORTUP(ev->keys, KEY_ROTARY_INCREMENT) || KEYCHECK_SHORTUP(ev->keys, KEY_ROTARY_DECREMENT)));
+#else
+	(void)ev;
+	return false;
+#endif
+}
+
+static void showChannelNamePopup(void)
+{
+	char name[17];
+
+	codeplugUtilConvertBufToString(currentChannelData->name, name, 16);
+	uiNotificationShow(NOTIFICATION_TYPE_MESSAGE, NOTIFICATION_ID_MESSAGE, 1200U, name, true);
+}
+
 static void handleUpKey(uiEvent_t *ev)
 {
+	int16_t oldChannel = codeplugGetLastUsedChannelInCurrentZone();
+
 	if (BUTTONCHECK_DOWN(ev, BUTTON_SK2))
 	{
 		selectPrevNextZone(true);
@@ -2078,10 +2099,16 @@ static void handleUpKey(uiEvent_t *ev)
 	uiChannelModeLoadChannelData(false, true);
 	uiDataGlobal.displayQSOState = QSO_DISPLAY_DEFAULT_SCREEN;
 	uiChannelModeUpdateScreen(0);
+	if ((oldChannel != codeplugGetLastUsedChannelInCurrentZone()) && isSk1RotaryChannelChange(ev))
+	{
+		showChannelNamePopup();
+	}
 }
 
 static void handleDownKey(uiEvent_t *ev)
 {
+	int16_t oldChannel = codeplugGetLastUsedChannelInCurrentZone();
+
 	if (BUTTONCHECK_DOWN(ev, BUTTON_SK2))
 	{
 		selectPrevNextZone(false);
@@ -2166,6 +2193,10 @@ static void handleDownKey(uiEvent_t *ev)
 	uiChannelModeLoadChannelData(false, true);
 	uiDataGlobal.displayQSOState = QSO_DISPLAY_DEFAULT_SCREEN;
 	uiChannelModeUpdateScreen(0);
+	if ((oldChannel != codeplugGetLastUsedChannelInCurrentZone()) && isSk1RotaryChannelChange(ev))
+	{
+		showChannelNamePopup();
+	}
 }
 
 #endif // ! PLATFORM_GD77S
