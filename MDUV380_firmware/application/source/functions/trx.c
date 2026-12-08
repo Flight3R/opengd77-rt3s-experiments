@@ -433,22 +433,17 @@ void trxStepAnalogSquelch(int dir)
 			trxGetAnalogSquelchLevel(currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND])) + dir;
 	const uint8_t sql = (uint8_t)CLAMP(level, CODEPLUG_MIN_VARIABLE_SQUELCH, CODEPLUG_MAX_VARIABLE_SQUELCH);
 
-	if (globalSquelch != 0U)
+	if (globalSquelch == 0U)
 	{
-		if (sql == globalSquelch)
-		{
-			return;
-		}
-
+		currentChannelData->sql = sql;
+	}
+	else if (sql != globalSquelch)
+	{
 		settingsSet(nonVolatileSettings.globalSquelch, sql);
 		for (uint32_t band = 0; band < RADIO_BANDS_TOTAL_NUM_SQUELCH; band++)
 		{
 			settingsSet(nonVolatileSettings.squelchDefaults[band], sql);
 		}
-	}
-	else
-	{
-		currentChannelData->sql = sql;
 	}
 }
 

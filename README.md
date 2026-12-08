@@ -698,22 +698,20 @@ the volume).
 
 ### Global squelch — *Options → Radio → Global SQL*
 
-The entry is above the band squelch entries (`Wspólny SQL` with the Polish
-language pack). With *Global SQL* `On`, FM reception and DMR carrier detection
-share one squelch level across channels, VFOs and power cycles. Turning it on
-copies the current level. In FM that is the channel or VFO setting, or the
-band default when set to `Master`. In DMR it is the band default. When
-*Global SQL* is `Off` (the default), each mode uses those settings again.
+The entry is above the band squelch entries. With *Global SQL* `On`, FM
+reception and DMR carrier detection share one squelch level across channels,
+VFOs and power cycles. Turning it on copies the current FM level or the band
+default in DMR. With *Global SQL* `Off` (the default), FM uses the channel or
+VFO setting, or the band default when set to `Master`. DMR uses the band default.
 
-In FM, on the channel and VFO screens, adjust squelch with `UP` / `DOWN` on the
-RT3S / MD-UV380 or `◄` / `►` on the RT84 / DM-1701. For satellite
-reception, use `◄` / `►` (the channel knob on the RT3S / MD-UV380).
-The RSSI screen uses `UP` / `DOWN` in FM. Each adjustment of the global level
-also overwrites all saved band defaults, including 220 MHz on radios that
-offer it. While *Global SQL* is on, the band entries in *Options → Radio* show
-`N/A` and cannot be edited. When it is off, those entries show the saved
-defaults and can be edited again. Monitor mode (holding `SK2`) opens the FM
-squelch.
+In FM, use `UP` / `DOWN` on the RT3S / MD-UV380 or `◄` / `►` on the RT84 /
+DM-1701 to adjust squelch from the channel or VFO screen. On RSSI, use
+`UP` / `DOWN`. On the satellite screen, use `◄` / `►` (the channel knob on
+the RT3S / MD-UV380). Monitor mode (holding `SK2`) opens the FM squelch.
+
+Each global adjustment overwrites the saved band defaults, including 220 MHz
+where available. Band entries show `N/A` while Global SQL is on. Turn it off
+to view and edit the saved defaults.
 
 ### GPS log to GPX
 

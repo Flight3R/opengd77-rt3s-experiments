@@ -339,7 +339,6 @@ const stringsTable_t polishLanguage =
 .aprs_comment			= "Komentarz", // MaxLen: 16 (with ':' + text) - APRS options: beacon comment
 .aprs_replies			= "Odpowiedzi", // MaxLen: 16 (with ':' + 2 digits) - APRS options: canned message texts
 .aprs_global			= "Globalny", // MaxLen: 16
-.squelch_global			= "Wspólny SQL", // MaxLen: 16 (with ':' + .on or .off) - Options > Radio: one FM squelch for every channel and VFO
 };
 /********************************************************************
  *

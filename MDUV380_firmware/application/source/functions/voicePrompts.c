@@ -357,14 +357,6 @@ void voicePromptsAppendLanguageString(const char *languageStringAdd)
 		return;
 	}
 
-	// Fork: labels outside the current language table have no recorded prompt. Spell them.
-	if (((uintptr_t)languageStringAdd < (uintptr_t)currentLanguage->LANGUAGE_NAME) ||
-			((uintptr_t)languageStringAdd >= (uintptr_t)(currentLanguage + 1)))
-	{
-		voicePromptsAppendString(languageStringAdd);
-		return;
-	}
-
 	int prompt = (NUM_VOICE_PROMPTS +
 			((languageStringAdd - currentLanguage->LANGUAGE_NAME)
 #if ! defined(HAS_COLOURS)

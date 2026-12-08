@@ -197,7 +197,7 @@ static void updateScreen(bool isFirstRun)
 					rightSideConst = (settingsIsOptionBitSet(BIT_SCAN_ON_BOOT_ENABLED) ? currentLanguage->on : currentLanguage->off);
 					break;
 				case RADIO_OPTIONS_MENU_GLOBAL_SQUELCH:
-					leftSide = currentLanguage->squelch_global;
+					leftSide = "Global SQL";
 					rightSideConst = ((nonVolatileSettings.globalSquelch != 0U) ? currentLanguage->on : currentLanguage->off);
 					break;
 				case RADIO_OPTIONS_MENU_SQUELCH_DEFAULT_VHF:
@@ -263,7 +263,14 @@ static void updateScreen(bool isFirstRun)
 
 				if (!wasPlaying || (menuDataGlobal.newOptionSelected || (menuDataGlobal.menuOptionsTimeout > 0)))
 				{
-					voicePromptsAppendLanguageString(leftSide);
+					if (mNum == RADIO_OPTIONS_MENU_GLOBAL_SQUELCH)
+					{
+						voicePromptsAppendString(leftSide);
+					}
+					else
+					{
+						voicePromptsAppendLanguageString(leftSide);
+					}
 				}
 
 				if ((rightSideVar[0] != 0) || ((rightSideVar[0] == 0) && (rightSideConst == NULL)))

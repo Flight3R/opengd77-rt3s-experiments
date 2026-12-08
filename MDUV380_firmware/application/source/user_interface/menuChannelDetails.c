@@ -1597,7 +1597,7 @@ static void handleEvent(uiEvent_t *ev)
 				case CH_DETAILS_SQUELCH:
 					if (tmpChannel.chMode == RADIO_MODE_ANALOG)
 					{
-						if (tmpChannel.sql >= CODEPLUG_MIN_VARIABLE_SQUELCH) // Fork: 0 selects the band default squelch (Options > Radio).
+						if (tmpChannel.sql >= CODEPLUG_MIN_VARIABLE_SQUELCH) // Here, we permit to reach 0 value, aka global squelch setting.
 						{
 							tmpChannel.sql--;
 						}
