@@ -3873,7 +3873,7 @@ static void handleEventForGD77S(uiEvent_t *ev)
 					else
 					{
 						trxStepAnalogSquelch(+1);
-						announceItem(PROMPT_SEQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
+						announceItem(PROMPT_SQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
 					}
 					break;
 
@@ -4053,7 +4053,7 @@ static void handleEventForGD77S(uiEvent_t *ev)
 					else
 					{
 						trxStepAnalogSquelch(-1);
-						announceItem(PROMPT_SEQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
+						announceItem(PROMPT_SQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
 					}
 					break;
 
