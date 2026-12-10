@@ -3872,17 +3872,8 @@ static void handleEventForGD77S(uiEvent_t *ev)
 					}
 					else
 					{
-						if(currentChannelData->sql == 0)			//If we were using default squelch level
-						{
-							currentChannelData->sql = nonVolatileSettings.squelchDefaults[currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND]];			//start the adjustment from that point.
-						}
-
-						if (currentChannelData->sql < CODEPLUG_MAX_VARIABLE_SQUELCH)
-						{
-							currentChannelData->sql++;
-						}
-
-						announceItem(PROMPT_SQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
+						trxStepAnalogSquelch(+1);
+						announceItem(PROMPT_SEQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
 					}
 					break;
 
@@ -4061,17 +4052,8 @@ static void handleEventForGD77S(uiEvent_t *ev)
 					}
 					else
 					{
-						if(currentChannelData->sql == 0)			//If we were using default squelch level
-						{
-							currentChannelData->sql = nonVolatileSettings.squelchDefaults[currentRadioDevice->trxCurrentBand[TRX_RX_FREQ_BAND]];			//start the adjustment from that point.
-						}
-
-						if (currentChannelData->sql > CODEPLUG_MIN_VARIABLE_SQUELCH)
-						{
-							currentChannelData->sql--;
-						}
-
-						announceItem(PROMPT_SQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
+						trxStepAnalogSquelch(-1);
+						announceItem(PROMPT_SEQUENCE_SQUELCH, PROMPT_THRESHOLD_3);
 					}
 					break;
 
