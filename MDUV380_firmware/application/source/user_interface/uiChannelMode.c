@@ -616,7 +616,15 @@ static void scanAdvance(void)
 	scanApplyNextChannel();
 	if (uiDataGlobal.Scan.lastIteration)
 	{
-		scanStop(false);
+		if (scanUseSkipFlags)
+		{
+			scanStop(false);
+		}
+		else
+		{
+			uiDataGlobal.Scan.availableChannelsCount = 1;
+			uiDataGlobal.Scan.lastIteration = false;
+		}
 	}
 }
 
@@ -1178,36 +1186,29 @@ static void handleEvent(uiEvent_t *ev)
 #else
 
 	bool starScanEnabled = settingsStarScanEnabled();
-	if (starScanEnabled && uiDataGlobal.Scan.active && (ev->events & KEY_EVENT) &&
-			(ev->keys.key == KEY_STAR) && ((ev->buttons & (BUTTON_SK1 | BUTTON_SK2)) == 0))
-	{
-		// Hold the current channel for the star toggle on key release.
-		uiChannelModeStopScanning();
-		if (!KEYCHECK_SHORTUP(ev->keys, KEY_STAR))
-		{
-			return;
-		}
-	}
-
 	if (uiDataGlobal.Scan.active && (ev->events & KEY_EVENT))
 	{
 		// Key pressed during scanning
 		if (BUTTONCHECK_DOWN(ev, BUTTON_SK2) == 0)
 		{
-			bool nuisanceKey = starScanEnabled && (ev->keys.key == KEY_STAR) && BUTTONCHECK_DOWN(ev, BUTTON_SK1);
+			bool starScanSkip = starScanEnabled && (ev->keys.key == KEY_STAR);
 #if defined(PLATFORM_MDUV380) || defined(PLATFORM_MD380)
-			nuisanceKey |= !starScanEnabled && (ev->keys.key == KEY_STAR);
+			bool pausedSkipKey = (ev->keys.key == KEY_STAR);
 #else
-			nuisanceKey |= (ev->keys.key == KEY_RIGHT);
+			bool pausedSkipKey = (ev->keys.key == KEY_RIGHT);
 #endif
-			if (nuisanceKey && (uiDataGlobal.Scan.state == SCAN_STATE_PAUSED))
+			if (starScanSkip || (pausedSkipKey && (uiDataGlobal.Scan.state == SCAN_STATE_PAUSED)))
 			{
+				keyboardReset(); // Consume the release even if this ends the scan.
 				if (uiDataGlobal.Scan.availableChannelsCount <= 1)
 				{
-					keyboardReset();
+					if (starScanSkip)
+					{
+						scanStop(false);
+					}
 					return;
 				}
-				// There is two channels available in the Zone, just stop scanning
+				// The next eligible channel will be the only one left.
 				if (uiDataGlobal.Scan.nuisanceDeleteIndex == (uiDataGlobal.Scan.availableChannelsCount - 2))
 				{
 					uiDataGlobal.Scan.lastIteration = true;
@@ -1219,7 +1220,6 @@ static void handleEvent(uiEvent_t *ev)
 				scanNextChannelReady = false;
 				uiDataGlobal.Scan.timer.timeout = SCAN_SKIP_CHANNEL_INTERVAL;	//force scan to continue;
 				uiDataGlobal.Scan.state = SCAN_STATE_SCANNING;
-				keyboardReset();
 				return;
 			}
 			// KEY_DOWN/KEY_LEFT reverse the scan direction

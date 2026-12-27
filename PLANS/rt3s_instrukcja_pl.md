@@ -43,9 +43,9 @@ Menu główne, Opcje i Kontakty to kafelki z ikonami (4 w rzędzie). Numer w rog
 
 W **Opcje → Opcje radia**, tuż pod **Skan->Start** (*Scan On Boot*), ustaw **Skan z \*** na **Tak** i zatwierdź zielonym klawiszem. Domyślne **Nie** zachowuje działanie flag **Zone Skip** i **All Skip** oraz poprzednią funkcję klawisza `*`.
 
-Po włączeniu opcji krótkie `*` dodaje lub usuwa żółtą gwiazdkę bieżącego kanału. Skan i ręczne wznowienie obejmują kanały z gwiazdką w bieżącej strefie, a w strefie bez gwiazdek obejmują wszystkie kanały. Flagi **Zone Skip** i **All Skip** są wtedy pomijane.
+Po włączeniu opcji krótkie `*` poza skanowaniem dodaje lub usuwa żółtą gwiazdkę bieżącego kanału. Skan i ręczne wznowienie obejmują kanały z gwiazdką w bieżącej strefie, a w strefie bez gwiazdek obejmują wszystkie kanały. Flagi **Zone Skip** i **All Skip** są wtedy pomijane.
 
-`SK1 + *` zmienia szczelinę DMR lub szerokość pasma FM. Gdy skan zatrzyma się na sygnale, ten skrót tymczasowo pomija kanał, jeśli pozostał inny kanał do skanowania. Edycja lub usunięcie rekordu kanału przez CPS usuwa gwiazdkę tego kanału.
+Podczas skanowania `*` tymczasowo pomija bieżący kanał. Ponowne uruchomienie skanowania usuwa tymczasowe pominięcia. Poza skanowaniem `SK1 + *` zmienia szczelinę DMR lub szerokość pasma FM. Edycja lub usunięcie rekordu kanału przez CPS usuwa gwiazdkę tego kanału.
 
 ### Dziennik: menu główne → Dziennik
 
